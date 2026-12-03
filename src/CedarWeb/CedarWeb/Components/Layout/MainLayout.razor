@@ -1,19 +1,42 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="cd-page">
+    <aside class="cd-sidebar text-bg-light">
+        <div class="cd-sidebar-top">
+            <span class="cd-brand">
+                <i class="bi bi-box" aria-hidden="true"></i>
+                <span>CedarWeb</span>
+            </span>
+            <button type="button" class="cd-sidebar-toggle" aria-label="Collapse sidebar" title="Collapse sidebar">
+                <i class="bi bi-chevron-bar-left" aria-hidden="true"></i>
+            </button>
         </div>
 
-        <article class="content px-4">
+        <div class="cd-sidebar-middle">
+            <NavMenu />
+        </div>
+
+        <div class="cd-sidebar-bottom">
+            <span class="cd-sidebar-footer">© 2026 Cedar</span>
+        </div>
+    </aside>
+
+    <div class="cd-main">
+        <header class="cd-main-top">
+            <button type="button" class="cd-main-toggle" aria-label="Expand sidebar" title="Expand sidebar">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <span class="cd-main-title">CedarWeb</span>
+        </header>
+
+        <main class="cd-main-middle">
             @Body
-        </article>
-    </main>
+        </main>
+
+        <footer class="cd-main-bottom">
+            <span>Footer &middot; 60px</span>
+        </footer>
+    </div>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
