@@ -1,14 +1,18 @@
 // ============================================================================
 // Cedar layout framework - menu interaction
 // State is reflected through CSS classes on the DOM (cd-*).
-// Event delegation on `document` keeps this working across Blazor's
-// enhanced navigation, which re-renders the layout markup without a full load.
+// Second-level menus are shown as floating bubbles (popovers) positioned with
+// `position: fixed`, which lets them escape the sidebar's overflow clipping.
+// Event delegation on `document` keeps this working across Blazor's enhanced
+// navigation, which re-renders the layout markup without a full load.
 // ============================================================================
 (function () {
     'use strict';
 
     var ACTIVE = 'cd-active';
+    var OPEN = 'cd-open';
     var COLLAPSED = 'cd-sidebar-collapsed';
+    var GAP = 0; // bubble sits flush with the sidebar so hovering into it is seamless
 
     function closest(el, selector) {
         if (!el || typeof el.closest !== 'function') {
@@ -21,13 +25,51 @@
         return closest(el, '.cd-page') || document.querySelector('.cd-page');
     }
 
+    function closeSubmenu(item) {
+        item.classList.remove(OPEN);
+    }
+
+    function closeAllSubmenus(except) {
+        var opens = document.querySelectorAll('.cd-menu-item.cd-open');
+        for (var i = 0; i < opens.length; i++) {
+            if (opens[i] !== except) {
+                opens[i].classList.remove(OPEN);
+            }
+        }
+    }
+
+    function positionSubmenu(item, sub) {
+        var rect = item.getBoundingClientRect();
+        sub.style.left = (rect.right + GAP) + 'px';
+        sub.style.top = rect.top + 'px';
+
+        // Keep the bubble inside the viewport vertically.
+        var subRect = sub.getBoundingClientRect();
+        var bottomOverflow = (rect.top + subRect.height) - window.innerHeight;
+        if (bottomOverflow > 0) {
+            sub.style.top = Math.max(8, rect.top - bottomOverflow - 8) + 'px';
+        }
+    }
+
+    function openSubmenu(item) {
+        closeAllSubmenus(item);
+        var sub = item.querySelector(':scope > .cd-menu-sub');
+        if (!sub) {
+            return;
+        }
+        item.classList.add(OPEN);
+        positionSubmenu(item, sub);
+    }
+
     function deactivateMenus() {
         var menus = document.querySelectorAll('.cd-menu');
         for (var i = 0; i < menus.length; i++) {
             menus[i].classList.remove(ACTIVE);
         }
+        closeAllSubmenus(null);
     }
 
+    // ------------------------------------------------------------------ Click
     document.addEventListener('click', function (e) {
         var target = e.target;
         if (!target || typeof target.closest !== 'function') {
@@ -61,10 +103,15 @@
             var subLink = closest(target, '.cd-menu-sub-link');
             var item = closest(target, '.cd-menu-item');
 
-            // First-level item that owns a submenu: activate the menu and let
-            // CSS (:hover) expand the submenu. It never triggers navigation.
+            // First-level item that owns a submenu: activate the menu and open
+            // its bubble. It never triggers navigation. Clicking again toggles it.
             if (link && item && item.getAttribute('data-has-children') === 'true') {
-                menu.classList.add(ACTIVE);
+                if (item.classList.contains(OPEN)) {
+                    closeSubmenu(item);
+                } else {
+                    menu.classList.add(ACTIVE);
+                    openSubmenu(item);
+                }
                 return;
             }
 
@@ -74,12 +121,64 @@
                 deactivateMenus();
             }
 
-            // Any other click inside the menu container (e.g. its padding)
-            // leaves the current state untouched.
+            // Any other click inside the menu container leaves state untouched.
             return;
         }
 
         // Click outside the menu container: deactivate the menu.
         deactivateMenus();
+    });
+
+    // ------------------------------------------------------------------ Hover
+    // mouseover/mouseout bubble, so delegation works for the fixed-position
+    // submenu even though it visually leaves the sidebar.
+    document.addEventListener('mouseover', function (e) {
+        var item = closest(e.target, '.cd-menu-item[data-has-children="true"]');
+        if (!item || item.classList.contains(OPEN)) {
+            return;
+        }
+        var menu = item.closest('.cd-menu');
+        if (!menu || !menu.classList.contains(ACTIVE)) {
+            return;
+        }
+        openSubmenu(item);
+    });
+
+    document.addEventListener('mouseout', function (e) {
+        var item = closest(e.target, '.cd-menu-item[data-has-children="true"]');
+        if (!item) {
+            return;
+        }
+        var toEl = e.relatedTarget;
+        if (toEl && item.contains(toEl)) {
+            return; // still inside the item or its bubble
+        }
+        closeSubmenu(item);
+    });
+
+    // ------------------------------------------------------------------ Focus
+    // Same behavior for keyboard users (focusin/focusout bubble).
+    document.addEventListener('focusin', function (e) {
+        var item = closest(e.target, '.cd-menu-item[data-has-children="true"]');
+        if (!item || item.classList.contains(OPEN)) {
+            return;
+        }
+        var menu = item.closest('.cd-menu');
+        if (!menu || !menu.classList.contains(ACTIVE)) {
+            return;
+        }
+        openSubmenu(item);
+    });
+
+    document.addEventListener('focusout', function (e) {
+        var item = closest(e.target, '.cd-menu-item[data-has-children="true"]');
+        if (!item) {
+            return;
+        }
+        var toEl = e.relatedTarget;
+        if (toEl && item.contains(toEl)) {
+            return;
+        }
+        closeSubmenu(item);
     });
 })();
