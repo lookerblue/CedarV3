@@ -5,35 +5,35 @@
         <div class="cd-menu-item">
             <a class="cd-menu-link" href="/">
                 <i class="bi bi-house-door" aria-hidden="true"></i>
-                <span>Home</span>
+                <span>首页</span>
             </a>
         </div>
 
         <div class="cd-menu-item">
             <a class="cd-menu-link" href="counter">
                 <i class="bi bi-plus-square" aria-hidden="true"></i>
-                <span>Counter</span>
+                <span>计数器</span>
             </a>
         </div>
 
         <div class="cd-menu-item">
             <a class="cd-menu-link" href="weather">
                 <i class="bi bi-cloud-sun" aria-hidden="true"></i>
-                <span>Weather</span>
+                <span>天气</span>
             </a>
         </div>
 
         <div class="cd-menu-item">
             <a class="cd-menu-link" href="auth">
                 <i class="bi bi-lock" aria-hidden="true"></i>
-                <span>Auth Required</span>
+                <span>需要认证</span>
             </a>
         </div>
 
         <div class="cd-menu-item" data-has-children="true">
             <button type="button" class="cd-menu-link">
                 <i class="bi bi-person" aria-hidden="true"></i>
-                <span>Account</span>
+                <span>账户</span>
                 <i class="bi bi-chevron-right cd-menu-caret" aria-hidden="true"></i>
             </button>
             <div class="cd-menu-sub">
@@ -41,25 +41,25 @@
                     <Authorized>
                         <a class="cd-menu-sub-link" href="Account/Manage">
                             <i class="bi bi-person-fill" aria-hidden="true"></i>
-                            <span>Manage</span>
+                            <span>账户管理</span>
                         </a>
                         <form action="Account/Logout" method="post">
                             <AntiforgeryToken />
                             <input type="hidden" name="ReturnUrl" value="@currentUrl" />
                             <button type="submit" class="cd-menu-sub-link">
                                 <i class="bi bi-box-arrow-left" aria-hidden="true"></i>
-                                <span>Logout</span>
+                                <span>退出登录</span>
                             </button>
                         </form>
                     </Authorized>
                     <NotAuthorized>
                         <a class="cd-menu-sub-link" href="Account/Register">
                             <i class="bi bi-person-plus" aria-hidden="true"></i>
-                            <span>Register</span>
+                            <span>注册</span>
                         </a>
                         <a class="cd-menu-sub-link" href="Account/Login">
                             <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
-                            <span>Login</span>
+                            <span>登录</span>
                         </a>
                     </NotAuthorized>
                 </AuthorizeView>
