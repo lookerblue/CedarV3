@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CedarWeb/CedarWeb.Client/CedarWeb.Client.csproj" />
+  <Project Path="CedarWeb/CedarWeb/CedarWeb.csproj" />
+</Solution>
