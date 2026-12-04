@@ -12,6 +12,7 @@
     var ACTIVE = 'cd-active';
     var OPEN = 'cd-open';
     var COLLAPSED = 'cd-sidebar-collapsed';
+    var COLLAPSED_STORAGE_KEY = 'cd-sidebar-collapsed';
     var GAP = 0; // bubble sits flush with the sidebar so hovering into it is seamless
 
     function closest(el, selector) {
@@ -23,6 +24,32 @@
 
     function findPage(el) {
         return closest(el, '.cd-page') || document.querySelector('.cd-page');
+    }
+
+    function readCollapsedState() {
+        try {
+            return window.localStorage.getItem(COLLAPSED_STORAGE_KEY) === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function writeCollapsedState(collapsed) {
+        try {
+            window.localStorage.setItem(COLLAPSED_STORAGE_KEY, collapsed ? '1' : '0');
+        } catch (e) {
+            // Ignore storage failures (e.g. private browsing).
+        }
+    }
+
+    // Re-applies the persisted collapsed state to the current DOM. Called on
+    // initial load and after each enhanced navigation, because Blazor replaces
+    // the layout markup (losing the JS-applied class) on navigation.
+    function applyCollapsedState() {
+        var page = document.querySelector('.cd-page');
+        if (page) {
+            page.classList.toggle(COLLAPSED, readCollapsedState());
+        }
     }
 
     function closeSubmenu(item) {
@@ -76,24 +103,16 @@
             return;
         }
 
-        // Collapse button inside the sidebar top.
+        // Sidebar toggle inside the sidebar top: collapse/expand (icon-only).
         var sidebarToggle = closest(target, '.cd-sidebar-toggle');
         if (sidebarToggle) {
             var page = findPage(sidebarToggle);
             if (page) {
-                page.classList.add(COLLAPSED);
+                var collapsed = !page.classList.contains(COLLAPSED);
+                page.classList.toggle(COLLAPSED, collapsed);
+                writeCollapsedState(collapsed);
             }
             deactivateMenus();
-            return;
-        }
-
-        // Expand button inside the main top (visible only when collapsed).
-        var mainToggle = closest(target, '.cd-main-toggle');
-        if (mainToggle) {
-            var pageToExpand = findPage(mainToggle);
-            if (pageToExpand) {
-                pageToExpand.classList.remove(COLLAPSED);
-            }
             return;
         }
 
@@ -181,4 +200,12 @@
         }
         closeSubmenu(item);
     });
+
+    // ------------------------------------------------------------------ Init
+    // Restore the persisted sidebar state on first load, and again after every
+    // enhanced navigation (which otherwise resets the DOM to the expanded state).
+    applyCollapsedState();
+    if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
+        window.Blazor.addEventListener('enhancedload', applyCollapsedState);
+    }
 })();

@@ -5,6 +5,7 @@
 
 :root {
     --cd-sidebar-width: 200px;
+    --cd-sidebar-collapsed-width: 4rem;
     --cd-header-height: 3.5rem; /* 56px */
     --cd-footer-height: 60px;
 }
@@ -40,8 +41,7 @@ body {
 }
 
 .cd-page.cd-sidebar-collapsed .cd-sidebar {
-    width: 0;
-    border-right-width: 0;
+    width: var(--cd-sidebar-collapsed-width);
 }
 
 /* Top: always fixed at the top; holds logo + collapse button */
@@ -53,6 +53,14 @@ body {
     gap: 0.5rem;
     padding: 0.75rem;
     border-bottom: 1px solid var(--bs-border-color);
+}
+
+/* Collapsed: logo on top, collapse button below it */
+.cd-page.cd-sidebar-collapsed .cd-sidebar-top {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 /* Middle: main menu; scrolls vertically when the content overflows */
@@ -70,6 +78,10 @@ body {
     text-align: center;
 }
 
+.cd-page.cd-sidebar-collapsed .cd-sidebar-bottom {
+    display: none;
+}
+
 .cd-brand {
     display: inline-flex;
     align-items: center;
@@ -83,25 +95,16 @@ body {
     font-size: 1.25rem;
 }
 
-.cd-sidebar-toggle,
-.cd-main-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    border: none;
-    border-radius: var(--bs-border-radius);
-    background: none;
-    color: var(--bs-body-color);
-    cursor: pointer;
+.cd-page.cd-sidebar-collapsed .cd-brand-text {
+    display: none;
 }
 
-.cd-sidebar-toggle:hover,
-.cd-main-toggle:hover {
-    background-color: rgba(0, 0, 0, 0.08);
+.cd-sidebar-toggle .bi::before {
+    transition: transform 0.2s ease;
+}
+
+.cd-page.cd-sidebar-collapsed .cd-sidebar-toggle .bi::before {
+    transform: rotate(180deg);
 }
 
 /* --------------------------------------------------------------------------
@@ -130,15 +133,6 @@ body {
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--bs-body-color);
-}
-
-/* Expand button is only visible when the sidebar is collapsed */
-.cd-main-toggle {
-    display: none;
-}
-
-.cd-page.cd-sidebar-collapsed .cd-main-toggle {
-    display: inline-flex;
 }
 
 /* Middle: not fixed height; scrolls when content exceeds the page height */
@@ -221,9 +215,24 @@ body {
     /*box-shadow: inset 3px 0 0 var(--bs-primary);*/
 }
 
-.cd-menu-caret {
+.cd-menu-link .cd-menu-caret {
     margin-left: auto;
     font-size: 0.7rem;
+}
+
+/* Collapsed sidebar: icon-only menu */
+.cd-page.cd-sidebar-collapsed .cd-menu-link {
+    justify-content: center;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+}
+
+.cd-page.cd-sidebar-collapsed .cd-menu-link > span {
+    display: none;
+}
+
+.cd-page.cd-sidebar-collapsed .cd-menu-caret {
+    display: none;
 }
 
 /* Submenu: floating bubble (popover) shown to the right of the parent item */
