@@ -1,0 +1,172 @@
+@page "/Admin/Users/{Id}/Edit"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@inject UserApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>编辑用户</PageTitle>
+
+<h3>编辑用户</h3>
+
+@if (loading)
+{
+    <div class="text-muted">加载中…</div>
+}
+else if (loadError is not null)
+{
+    <div class="alert alert-danger">@loadError</div>
+}
+else if (model is not null)
+{
+    <EditForm Model="model" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        @if (saveError is not null)
+        {
+            <div class="alert alert-danger">@saveError</div>
+        }
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">用户名</label>
+                    <InputText @bind-Value="model.UserName" class="form-control" />
+                    <ValidationMessage For="() => model.UserName" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">邮箱</label>
+                    <InputText @bind-Value="model.Email" class="form-control" />
+                    <ValidationMessage For="() => model.Email" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">手机号</label>
+                    <InputText @bind-Value="model.PhoneNumber" class="form-control" />
+                    <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+                </div>
+                <div class="form-check mb-3">
+                    <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
+                    <label class="form-check-label" for="emailConfirmed">邮箱已确认</label>
+                </div>
+                <div class="form-check mb-3">
+                    <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
+                    <label class="form-check-label" for="lockoutEnabled">启用锁定</label>
+                </div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@saving">保存</button>
+        <a class="btn btn-outline-secondary" href="Admin/Users">返回列表</a>
+    </EditForm>
+
+    <hr />
+    <h5>重置密码</h5>
+    <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
+        <DataAnnotationsValidator />
+        @if (passwordError is not null)
+        {
+            <div class="alert alert-danger">@passwordError</div>
+        }
+        @if (passwordOk is not null)
+        {
+            <div class="alert alert-success">@passwordOk</div>
+        }
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">新密码</label>
+                    <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control" />
+                    <ValidationMessage For="() => passwordModel.NewPassword" class="text-danger" />
+                </div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-warning" disabled="@resetting">重置密码</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = "";
+
+    private UpdateUserRequest? model;
+    private readonly ResetPasswordRequest passwordModel = new();
+    private bool loading = true;
+    private bool saving;
+    private bool resetting;
+    private string? loadError;
+    private string? saveError;
+    private string? passwordError;
+    private string? passwordOk;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var user = await Api.GetUserAsync(Id);
+            model = new UpdateUserRequest
+            {
+                UserName = user.UserName ?? "",
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                EmailConfirmed = user.EmailConfirmed,
+                LockoutEnabled = user.LockoutEnabled,
+            };
+        }
+        catch (ApiException ex)
+        {
+            loadError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            loadError = "加载失败：" + ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        saveError = null;
+        try
+        {
+            await Api.UpdateUserAsync(Id, model!);
+            Nav.NavigateTo("Admin/Users");
+        }
+        catch (ApiException ex)
+        {
+            saveError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            saveError = "保存失败：" + ex.Message;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task ResetPasswordAsync()
+    {
+        resetting = true;
+        passwordError = null;
+        passwordOk = null;
+        try
+        {
+            await Api.ResetPasswordAsync(Id, passwordModel);
+            passwordModel.NewPassword = "";
+            passwordOk = "密码已重置";
+        }
+        catch (ApiException ex)
+        {
+            passwordError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            passwordError = "重置失败：" + ex.Message;
+        }
+        finally
+        {
+            resetting = false;
+        }
+    }
+}

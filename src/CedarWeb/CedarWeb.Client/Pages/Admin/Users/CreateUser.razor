@@ -1,0 +1,80 @@
+@page "/Admin/Users/Create"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@inject UserApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>新建用户</PageTitle>
+
+<h3>新建用户</h3>
+
+<EditForm Model="model" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+    @if (error is not null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">用户名</label>
+                <InputText @bind-Value="model.UserName" class="form-control" />
+                <ValidationMessage For="() => model.UserName" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">邮箱</label>
+                <InputText @bind-Value="model.Email" class="form-control" />
+                <ValidationMessage For="() => model.Email" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">手机号</label>
+                <InputText @bind-Value="model.PhoneNumber" class="form-control" />
+                <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">初始密码</label>
+                <InputText type="password" @bind-Value="model.Password" class="form-control" />
+                <ValidationMessage For="() => model.Password" class="text-danger" />
+            </div>
+            <div class="form-check mb-3">
+                <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
+                <label class="form-check-label" for="emailConfirmed">邮箱已确认</label>
+            </div>
+            <div class="form-check mb-3">
+                <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
+                <label class="form-check-label" for="lockoutEnabled">启用锁定</label>
+            </div>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary" disabled="@submitting">保存</button>
+    <a class="btn btn-outline-secondary" href="Admin/Users">取消</a>
+</EditForm>
+
+@code {
+    private CreateUserRequest model = new();
+    private string? error;
+    private bool submitting;
+
+    private async Task SaveAsync()
+    {
+        submitting = true;
+        error = null;
+        try
+        {
+            await Api.CreateUserAsync(model);
+            Nav.NavigateTo("Admin/Users");
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            error = "保存失败：" + ex.Message;
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+}

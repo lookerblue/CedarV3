@@ -1,0 +1,132 @@
+@page "/Admin/Users"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@inject UserApiClient Api
+
+<PageTitle>用户管理</PageTitle>
+
+<h3>用户管理</h3>
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <input class="form-control" style="max-width: 16rem;" placeholder="搜索用户名/邮箱/手机号" @bind="search" />
+    <button type="button" class="btn btn-primary" @onclick="SearchAsync">搜索</button>
+    <a class="btn btn-success" href="Admin/Users/Create">新建用户</a>
+</div>
+
+@if (loading)
+{
+    <div class="text-muted">加载中…</div>
+}
+else if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else
+{
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>用户名</th>
+                <th>邮箱</th>
+                <th>手机号</th>
+                <th>状态</th>
+                <th class="text-end">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (users.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted">暂无数据</td></tr>
+            }
+            else
+            {
+                @foreach (var u in users)
+                {
+                    <tr>
+                        <td>@u.UserName</td>
+                        <td>@u.Email</td>
+                        <td>@u.PhoneNumber</td>
+                        <td>@StatusText(u)</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-secondary" href="@($"Admin/Users/{u.Id}")">详情</a>
+                            <a class="btn btn-sm btn-outline-primary" href="@($"Admin/Users/{u.Id}/Edit")">编辑</a>
+                            <a class="btn btn-sm btn-outline-danger" href="@($"Admin/Users/{u.Id}/Delete")">删除</a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    @if (totalPages > 1)
+    {
+        <nav>
+            <ul class="pagination pagination-sm">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : null)">
+                    <button type="button" class="page-link" @onclick="() => GoToAsync(currentPage - 1)">上一页</button>
+                </li>
+                <li class="page-item disabled"><span class="page-link">第 @currentPage / @totalPages 页（共 @totalCount 条）</span></li>
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : null)">
+                    <button type="button" class="page-link" @onclick="() => GoToAsync(currentPage + 1)">下一页</button>
+                </li>
+            </ul>
+        </nav>
+    }
+}
+
+@code {
+    private const int pageSize = 10;
+    private string? search;
+    private int currentPage = 1;
+    private List<UserListItemDto> users = new();
+    private int totalCount;
+    private int totalPages;
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try
+        {
+            var result = await Api.GetUsersAsync(search, currentPage, pageSize);
+            users = result.Items.ToList();
+            totalCount = result.TotalCount;
+            totalPages = result.TotalPages;
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            error = "加载失败：" + ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        currentPage = 1;
+        await LoadAsync();
+    }
+
+    private async Task GoToAsync(int target)
+    {
+        if (target < 1 || target > totalPages)
+        {
+            return;
+        }
+        currentPage = target;
+        await LoadAsync();
+    }
+
+    private static string StatusText(UserListItemDto u)
+        => u.IsLockedOut ? "已锁定" : !u.EmailConfirmed ? "邮箱未确认" : "正常";
+}
