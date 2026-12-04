@@ -218,7 +218,7 @@ body {
 .cd-menu-item.cd-open > .cd-menu-link {
     background-color: rgba(13, 110, 253, 0.14);
     color: var(--bs-primary);
-    box-shadow: inset 3px 0 0 var(--bs-primary);
+    /*box-shadow: inset 3px 0 0 var(--bs-primary);*/
 }
 
 .cd-menu-caret {
