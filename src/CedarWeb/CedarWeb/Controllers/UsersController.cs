@@ -32,11 +32,17 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         }
 
         var total = await query.CountAsync();
-        var items = await query
+        var users = await query
             .OrderBy(u => u.UserName)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(u => new UserListItemDto
+            .ToListAsync();
+
+        var items = new List<UserListItemDto>(users.Count);
+        foreach (var u in users)
+        {
+            var roles = await userManager.GetRolesAsync(u);
+            items.Add(new UserListItemDto
             {
                 Id = u.Id,
                 UserName = u.UserName,
@@ -45,8 +51,9 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
                 EmailConfirmed = u.EmailConfirmed,
                 LockoutEnabled = u.LockoutEnabled,
                 LockoutEnd = u.LockoutEnd,
-            })
-            .ToListAsync();
+                Roles = roles.ToArray(),
+            });
+        }
 
         return Ok(new PagedResult<UserListItemDto>
         {

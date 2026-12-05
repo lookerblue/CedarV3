@@ -29,6 +29,7 @@ else
                 <th>用户名</th>
                 <th>邮箱</th>
                 <th>手机号</th>
+                <th>角色</th>
                 <th>状态</th>
                 <th class="text-end">操作</th>
             </tr>
@@ -36,7 +37,7 @@ else
         <tbody>
             @if (users.Count == 0)
             {
-                <tr><td colspan="5" class="text-center text-muted">暂无数据</td></tr>
+                <tr><td colspan="6" class="text-center text-muted">暂无数据</td></tr>
             }
             else
             {
@@ -46,6 +47,19 @@ else
                         <td>@u.UserName</td>
                         <td>@u.Email</td>
                         <td>@u.PhoneNumber</td>
+                        <td>
+                            @if (u.Roles is null || u.Roles.Count == 0)
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                            else
+                            {
+                                @foreach (var role in u.Roles)
+                                {
+                                    <span class="badge text-bg-secondary me-1">@role</span>
+                                }
+                            }
+                        </td>
                         <td>@StatusText(u)</td>
                         <td class="text-end">
                             <a class="btn btn-sm btn-outline-secondary" href="@($"Admin/Users/{u.Id}")">详情</a>

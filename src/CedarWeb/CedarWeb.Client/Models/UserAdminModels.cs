@@ -21,6 +21,7 @@ public sealed class UserListItemDto
     public bool LockoutEnabled { get; set; }
     public DateTimeOffset? LockoutEnd { get; set; }
     public bool IsLockedOut => LockoutEnd.HasValue && LockoutEnd > DateTimeOffset.UtcNow;
+    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
 }
 
 public sealed class UserDetailsDto
