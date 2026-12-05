@@ -16,7 +16,9 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetUsers(
         [FromQuery] string? search,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] bool sortDesc = false)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -31,9 +33,10 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(term)));
         }
 
+        query = ApplySort(query, sortBy, sortDesc);
+
         var total = await query.CountAsync();
         var users = await query
-            .OrderBy(u => u.UserName)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -204,6 +207,14 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
 
         return NoContent();
     }
+
+    private static IQueryable<ApplicationUser> ApplySort(IQueryable<ApplicationUser> query, string? sortBy, bool sortDesc)
+        => sortBy?.ToLowerInvariant() switch
+        {
+            "email" => sortDesc ? query.OrderByDescending(u => u.Email) : query.OrderBy(u => u.Email),
+            "phonenumber" => sortDesc ? query.OrderByDescending(u => u.PhoneNumber) : query.OrderBy(u => u.PhoneNumber),
+            _ => sortDesc ? query.OrderByDescending(u => u.UserName) : query.OrderBy(u => u.UserName),
+        };
 
     private async Task<UserDetailsDto> ToDto(ApplicationUser user) => new()
     {

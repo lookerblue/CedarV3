@@ -9,12 +9,26 @@ public sealed class UserApiClient(HttpClient http)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public async Task<PagedResult<UserListItemDto>> GetUsersAsync(string? search, int page, int pageSize, CancellationToken ct = default)
+    public async Task<PagedResult<UserListItemDto>> GetUsersAsync(
+        string? search,
+        int page,
+        int pageSize,
+        string? sortBy = null,
+        bool sortDesc = false,
+        CancellationToken ct = default)
     {
         var url = new StringBuilder("api/users?page=").Append(page).Append("&pageSize=").Append(pageSize);
         if (!string.IsNullOrWhiteSpace(search))
         {
             url.Append("&search=").Append(Uri.EscapeDataString(search));
+        }
+        if (!string.IsNullOrWhiteSpace(sortBy))
+        {
+            url.Append("&sortBy=").Append(Uri.EscapeDataString(sortBy));
+            if (sortDesc)
+            {
+                url.Append("&sortDesc=true");
+            }
         }
 
         using var response = await http.GetAsync(url.ToString(), ct);

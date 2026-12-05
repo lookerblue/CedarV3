@@ -1,0 +1,19 @@
+.cd-admin-users {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.cd-admin-users-toolbar {
+    flex: 0 0 auto;
+}
+
+.cd-admin-users-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.cd-admin-users-pager {
+    flex: 0 0 auto;
+}

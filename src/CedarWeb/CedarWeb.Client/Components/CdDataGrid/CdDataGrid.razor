@@ -1,0 +1,254 @@
+@typeparam TItem
+@using CedarWeb.Client.Components.CdDataGrid
+@inject IJSRuntime JS
+
+@if (_ready)
+{
+    <div class="cd-grid @Class" style="@GetRootStyle()">
+        <div class="cd-grid-body" @ref="_bodyRef">
+            <table class="cd-grid-table table table-hover align-middle">
+                <thead>
+                    <tr>
+                        @if (AllowSelection)
+                        {
+                            <th class="cd-grid-cell cd-grid-cell--select cd-grid-cell--frozen">
+                                <input type="checkbox" class="form-check-input cd-grid-check"
+                                       checked="@AllSelected"
+                                       @onchange="OnSelectAllChange" />
+                            </th>
+                        }
+                        @foreach (var col in _columns)
+                        {
+                            <th class="@HeaderClasses(col)"
+                                style="@ColumnStyle(col)"
+                                @onclick="() => OnSortClick(col)">
+                                <span>@col.Title</span>
+                                @if (SortIconClass(col) is { } icon)
+                                {
+                                    <i class="bi @icon cd-grid-sort" aria-hidden="true"></i>
+                                }
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (VisibleItems.Count == 0)
+                    {
+                        <tr>
+                            <td class="cd-grid-empty" colspan="@TotalColumns">
+                                @if (EmptyContent is not null)
+                                {
+                                    @EmptyContent
+                                }
+                                else
+                                {
+                                    <span>暂无数据</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in VisibleItems)
+                        {
+                            var key = GetKey(item);
+                            var isSelected = _selectedKeys.Contains(key);
+                            <tr class="@(isSelected ? "cd-grid-row--selected" : null)">
+                                @if (AllowSelection)
+                                {
+                                    <td class="cd-grid-cell cd-grid-cell--select cd-grid-cell--frozen">
+                                        <input type="checkbox" class="form-check-input cd-grid-check"
+                                               checked="@isSelected"
+                                               @onchange="(e) => OnRowSelectChange(item, e)" />
+                                    </td>
+                                }
+                                @foreach (var col in _columns)
+                                {
+                                    <td class="@CellClasses(col)" style="@ColumnStyle(col)">@col.CellTemplate(item)</td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    @* Hidden first pass: collect the column definitions. *@
+    <CascadingValue Value="this" IsFixed="true">
+        @ChildContent
+    </CascadingValue>
+}
+
+@code {
+    private readonly List<CdDataGridColumn<TItem>> _columns = new();
+    private readonly HashSet<object> _selectedKeys = new();
+    private ElementReference _bodyRef;
+    private IReadOnlyList<TItem>? _lastItems;
+    private bool _ready;
+    private bool _jsInitialized;
+    private IJSObjectReference? _module;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
+    [Parameter] public bool AllowSelection { get; set; } = true;
+    [Parameter] public Func<TItem, object>? RowKey { get; set; }
+    [Parameter] public string? Height { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+
+    // Server-driven sorting (controlled by the parent).
+    [Parameter] public string? SortField { get; set; }
+    [Parameter] public bool SortDescending { get; set; }
+    [Parameter] public EventCallback<CdGridSortChangedEventArgs> OnSortChanged { get; set; }
+
+    // Selection notifications (fires with the current page's selected items).
+    [Parameter] public Action<IReadOnlyList<TItem>>? SelectedItemsChanged { get; set; }
+
+    private IReadOnlyList<TItem> VisibleItems => Items ?? Array.Empty<TItem>();
+
+    private int TotalColumns => _columns.Count + (AllowSelection ? 1 : 0);
+
+    internal void AddColumn(CdDataGridColumn<TItem> column)
+    {
+        if (!_columns.Contains(column))
+        {
+            _columns.Add(column);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Selection is scoped to the current page; reset it when the data changes.
+        if (!ReferenceEquals(_lastItems, Items))
+        {
+            _lastItems = Items;
+            _selectedKeys.Clear();
+        }
+    }
+
+    private object GetKey(TItem item) => RowKey?.Invoke(item) ?? item!;
+
+    private string GetRootStyle()
+        => string.IsNullOrEmpty(Height) ? "height: 100%;" : $"height: {Height};";
+
+    private static string ColumnStyle(CdDataGridColumn<TItem> col)
+        => string.IsNullOrEmpty(col.Width) ? "" : $"width: {col.Width};";
+
+    private static bool IsSortable(CdDataGridColumn<TItem> col)
+        => col.Sortable && !string.IsNullOrWhiteSpace(col.SortField);
+
+    private string HeaderClasses(CdDataGridColumn<TItem> col)
+    {
+        var classes = new List<string> { "cd-grid-cell" };
+        if (col.Frozen) classes.Add("cd-grid-cell--frozen");
+        if (IsSortable(col)) classes.Add("cd-grid-cell--sortable");
+        if (!string.IsNullOrEmpty(col.HeaderClass)) classes.Add(col.HeaderClass!);
+        return string.Join(' ', classes);
+    }
+
+    private string CellClasses(CdDataGridColumn<TItem> col)
+    {
+        var classes = new List<string> { "cd-grid-cell" };
+        if (col.Frozen) classes.Add("cd-grid-cell--frozen");
+        if (!string.IsNullOrEmpty(col.CellClass)) classes.Add(col.CellClass!);
+        return string.Join(' ', classes);
+    }
+
+    private string? SortIconClass(CdDataGridColumn<TItem> col)
+    {
+        if (col.SortField != SortField)
+        {
+            return null;
+        }
+        return SortDescending ? "bi-caret-down-fill" : "bi-caret-up-fill";
+    }
+
+    private async Task OnSortClick(CdDataGridColumn<TItem> col)
+    {
+        if (!IsSortable(col))
+        {
+            return;
+        }
+        var desc = col.SortField == SortField && !SortDescending;
+        await OnSortChanged.InvokeAsync(new CdGridSortChangedEventArgs(col.SortField, desc));
+    }
+
+    private bool AllSelected
+        => VisibleItems.Count > 0 && VisibleItems.All(i => _selectedKeys.Contains(GetKey(i)));
+
+    private void OnSelectAllChange(ChangeEventArgs e)
+    {
+        var check = e.Value is bool b && b;
+        if (check)
+        {
+            foreach (var item in VisibleItems)
+            {
+                _selectedKeys.Add(GetKey(item));
+            }
+        }
+        else
+        {
+            foreach (var item in VisibleItems)
+            {
+                _selectedKeys.Remove(GetKey(item));
+            }
+        }
+        NotifySelection();
+    }
+
+    private void OnRowSelectChange(TItem item, ChangeEventArgs e)
+    {
+        var check = e.Value is bool b && b;
+        var key = GetKey(item);
+        if (check)
+        {
+            _selectedKeys.Add(key);
+        }
+        else
+        {
+            _selectedKeys.Remove(key);
+        }
+        NotifySelection();
+    }
+
+    private void NotifySelection()
+    {
+        if (SelectedItemsChanged is null)
+        {
+            return;
+        }
+        var selected = VisibleItems.Where(i => _selectedKeys.Contains(GetKey(i))).ToList();
+        SelectedItemsChanged(selected);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // First pass only collected the columns; now render the real table.
+            _ready = true;
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./Components/CdDataGrid/CdDataGrid.razor.js");
+
+            if (!_jsInitialized)
+            {
+                _jsInitialized = true;
+                await _module.InvokeVoidAsync("observe", _bodyRef);
+            }
+            await _module.InvokeVoidAsync("measure", _bodyRef);
+        }
+        catch
+        {
+            // JS module not ready yet; ignore.
+        }
+    }
+}

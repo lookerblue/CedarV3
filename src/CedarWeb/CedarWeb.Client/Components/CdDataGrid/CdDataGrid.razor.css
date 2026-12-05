@@ -1,0 +1,92 @@
+.cd-grid {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.cd-grid-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+}
+
+/* `separate` is required so sticky header/frozen-column borders scroll correctly.
+   `fixed` makes every column honor its specified width even when the table
+   overflows horizontally. */
+.cd-grid-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* Vertical lines between columns. */
+.cd-grid-table th:not(:last-child),
+.cd-grid-table td:not(:last-child) {
+    border-right: 1px solid var(--bs-border-color);
+}
+
+/* Fixed header. */
+.cd-grid-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #f8f9fa;
+}
+
+.cd-grid-table thead th.cd-grid-cell--sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.cd-grid-table thead th.cd-grid-cell--sortable:hover {
+    background-color: #eceff1;
+}
+
+/* Selection column. */
+.cd-grid-cell--select {
+    width: 3rem;
+    text-align: center;
+}
+
+.cd-grid-check {
+    margin: 0;
+    cursor: pointer;
+}
+
+/* Sort indicator. */
+.cd-grid-sort {
+    margin-left: 0.25rem;
+    font-size: 0.7rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+/* Frozen columns (left offsets are applied by CdDataGrid.razor.js). */
+.cd-grid-table .cd-grid-cell--frozen {
+    position: sticky;
+    z-index: 1;
+}
+
+.cd-grid-table thead th.cd-grid-cell--frozen {
+    z-index: 3;
+}
+
+/* Visual separator after the frozen region (last frozen cell). */
+.cd-grid-table .cd-grid-cell--frozen-last {
+    box-shadow: inset -1px 0 0 0 var(--cd-grid-freeze-divider, #b8c4d4);
+}
+
+/* Selected row. */
+.cd-grid-table tbody tr.cd-grid-row--selected td {
+    background-color: rgba(13, 110, 253, 0.08);
+}
+
+/* Empty state. */
+.cd-grid-empty {
+    text-align: center;
+    color: var(--bs-secondary-color, #6c757d);
+}

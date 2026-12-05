@@ -8,6 +8,7 @@
     --cd-sidebar-collapsed-width: 4rem;
     --cd-header-height: 3.5rem; /* 56px */
     --cd-footer-height: 60px;
+    --cd-grid-freeze-divider: #b8c4d4;
 }
 
 html,
