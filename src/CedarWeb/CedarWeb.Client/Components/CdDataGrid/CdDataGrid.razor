@@ -4,9 +4,9 @@
 
 @if (_ready)
 {
-    <div class="cd-grid @Class" style="@GetRootStyle()">
+    <div class="@RootClasses()" style="@GetRootStyle()">
         <div class="cd-grid-body" @ref="_bodyRef">
-            <table class="cd-grid-table table table-hover align-middle">
+            <table class="cd-grid-table table align-middle">
                 <thead>
                     <tr>
                         @if (AllowSelection)
@@ -94,6 +94,7 @@ else
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
     [Parameter] public bool AllowSelection { get; set; } = true;
+    [Parameter] public bool RowHover { get; set; } = true;
     [Parameter] public Func<TItem, object>? RowKey { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public string? Class { get; set; }
@@ -134,6 +135,20 @@ else
     private string GetRootStyle()
         => string.IsNullOrEmpty(Height) ? "height: 100%;" : $"height: {Height};";
 
+    private string RootClasses()
+    {
+        var classes = new List<string> { "cd-grid" };
+        if (RowHover)
+        {
+            classes.Add("cd-grid--row-hover");
+        }
+        if (!string.IsNullOrEmpty(Class))
+        {
+            classes.Add(Class!);
+        }
+        return string.Join(' ', classes);
+    }
+
     private static string ColumnStyle(CdDataGridColumn<TItem> col)
         => string.IsNullOrEmpty(col.Width) ? "" : $"width: {col.Width};";
 
@@ -159,7 +174,7 @@ else
 
     private string? SortIconClass(CdDataGridColumn<TItem> col)
     {
-        if (col.SortField != SortField)
+        if (!IsSortable(col) || col.SortField != SortField)
         {
             return null;
         }

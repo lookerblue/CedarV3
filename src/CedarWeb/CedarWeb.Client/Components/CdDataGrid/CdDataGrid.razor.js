@@ -55,6 +55,18 @@ export function observe(root) {
     }
     root.__cdGridObserved = true;
 
+    // Auto-hide scrollbars: show while scrolling, hide after a short idle.
+    var hideTimer = null;
+    root.addEventListener('scroll', function () {
+        root.classList.add('cd-grid-scrolling');
+        if (hideTimer) {
+            clearTimeout(hideTimer);
+        }
+        hideTimer = setTimeout(function () {
+            root.classList.remove('cd-grid-scrolling');
+        }, 600);
+    }, { passive: true });
+
     if (typeof ResizeObserver === 'undefined') {
         return;
     }

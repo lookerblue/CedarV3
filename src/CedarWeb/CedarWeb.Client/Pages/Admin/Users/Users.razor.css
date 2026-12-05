@@ -12,6 +12,23 @@
 .cd-admin-users-grid {
     flex: 1 1 auto;
     min-height: 0;
+    position: relative;
+}
+
+.cd-grid-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    z-index: 10;
+}
+
+.cd-grid-overlay--error {
+    align-items: flex-start;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.85);
 }
 
 .cd-admin-users-pager {

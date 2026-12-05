@@ -11,6 +11,33 @@
     overflow: auto;
     border: 1px solid var(--bs-border-color);
     border-radius: var(--bs-border-radius);
+    /* Firefox: always visible; lighter idle, darker while scrolling */
+    scrollbar-width: thin;
+    scrollbar-color: #e9ecef transparent;
+}
+
+.cd-grid-body.cd-grid-scrolling {
+    scrollbar-color: #cdd4db transparent;
+}
+
+/* WebKit (Chrome/Edge): always visible; lighter idle, darker on hover/scroll */
+.cd-grid-body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.cd-grid-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cd-grid-body::-webkit-scrollbar-thumb {
+    background: #e9ecef;
+    border-radius: 4px;
+}
+
+.cd-grid-body::-webkit-scrollbar-thumb:hover,
+.cd-grid-body.cd-grid-scrolling::-webkit-scrollbar-thumb {
+    background: #cdd4db;
 }
 
 /* `separate` is required so sticky header/frozen-column borders scroll correctly.
@@ -80,9 +107,19 @@
     box-shadow: inset -1px 0 0 0 var(--cd-grid-freeze-divider, #b8c4d4);
 }
 
-/* Selected row. */
+/* Selected row. Opaque so frozen cells don't show scrolled content through. */
 .cd-grid-table tbody tr.cd-grid-row--selected td {
-    background-color: rgba(13, 110, 253, 0.08);
+    background-color: #e7f1ff;
+}
+
+/* Row hover (opt-in via .cd-grid--row-hover; background-color so it also
+   applies to sticky/frozen cells). */
+.cd-grid--row-hover tbody tr:hover td {
+    background-color: #ececec;
+}
+
+.cd-grid--row-hover tbody tr.cd-grid-row--selected:hover td {
+    background-color: #d9e7fb;
 }
 
 /* Empty state. */
