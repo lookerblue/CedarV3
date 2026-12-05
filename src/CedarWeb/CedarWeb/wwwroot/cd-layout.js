@@ -96,6 +96,36 @@
         closeAllSubmenus(null);
     }
 
+    function closeUserMenus() {
+        var items = document.querySelectorAll('.cd-user.cd-open');
+        for (var i = 0; i < items.length; i++) {
+            items[i].classList.remove(OPEN);
+        }
+    }
+
+    function positionUserMenu(user, menu) {
+        var rect = user.getBoundingClientRect();
+        menu.style.left = rect.left + 'px';
+        menu.style.bottom = (window.innerHeight - rect.top + 8) + 'px';
+
+        // Keep the bubble inside the viewport horizontally.
+        var menuRect = menu.getBoundingClientRect();
+        var rightOverflow = (rect.left + menuRect.width) - window.innerWidth;
+        if (rightOverflow > 0) {
+            menu.style.left = Math.max(8, rect.left - rightOverflow - 8) + 'px';
+        }
+    }
+
+    function openUserMenu(user) {
+        closeUserMenus();
+        var menu = user.querySelector(':scope > .cd-user-menu');
+        if (!menu) {
+            return;
+        }
+        user.classList.add(OPEN);
+        positionUserMenu(user, menu);
+    }
+
     // ------------------------------------------------------------------ Click
     document.addEventListener('click', function (e) {
         var target = e.target;
@@ -113,6 +143,23 @@
                 writeCollapsedState(collapsed);
             }
             deactivateMenus();
+            closeUserMenus();
+            return;
+        }
+
+        // Logged-in user chip in the sidebar bottom: toggle its popup.
+        var userChip = closest(target, '.cd-user');
+        if (userChip) {
+            if (closest(target, '.cd-user-menu')) {
+                // Clicked a menu item; let the link/form proceed and close the popup.
+                closeUserMenus();
+            }
+            else if (userChip.classList.contains(OPEN)) {
+                userChip.classList.remove(OPEN);
+            }
+            else {
+                openUserMenu(userChip);
+            }
             return;
         }
 
@@ -144,8 +191,9 @@
             return;
         }
 
-        // Click outside the menu container: deactivate the menu.
+        // Click outside the menu container: deactivate the menu and close popups.
         deactivateMenus();
+        closeUserMenus();
     });
 
     // ------------------------------------------------------------------ Hover

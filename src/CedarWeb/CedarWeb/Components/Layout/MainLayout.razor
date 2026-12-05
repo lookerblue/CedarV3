@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject NavigationManager NavigationManager
 
 <div class="cd-page">
     <aside class="cd-sidebar text-bg-light">
@@ -17,7 +18,34 @@
         </div>
 
         <div class="cd-sidebar-bottom">
-            <span class="cd-sidebar-footer">© 2026 Cedar</span>
+            <AuthorizeView>
+                <Authorized>
+                    <div class="cd-user">
+                        <span class="cd-user-avatar" aria-hidden="true">@GetInitial(context.User.Identity?.Name)</span>
+                        <span class="cd-user-name" title="@context.User.Identity?.Name">@context.User.Identity?.Name</span>
+                        <div class="cd-user-menu">
+                            <a class="cd-user-menu-link" href="Account/Manage">
+                                <i class="bi bi-person-gear" aria-hidden="true"></i>
+                                <span>账户管理</span>
+                            </a>
+                            <form action="Account/Logout" method="post">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                                <button type="submit" class="cd-user-menu-link">
+                                    <i class="bi bi-box-arrow-left" aria-hidden="true"></i>
+                                    <span>退出登录</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <div class="cd-user-guest">
+                        <a class="btn btn-primary btn-sm" href="Account/Login">登录</a>
+                        <a class="btn btn-outline-primary btn-sm" href="Account/Register">注册</a>
+                    </div>
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
     </aside>
 
@@ -41,3 +69,15 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private string? currentUrl;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+    }
+
+    private static string GetInitial(string? name)
+        => string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[0].ToString().ToUpperInvariant();
+}

@@ -74,12 +74,148 @@ body {
 .cd-sidebar-bottom {
     flex: 0 0 auto;
     padding: 0.75rem;
-    border-top: 1px solid var(--bs-border-color);
-    text-align: center;
+    /*border-top: 1px solid var(--bs-border-color);*/
 }
 
 .cd-page.cd-sidebar-collapsed .cd-sidebar-bottom {
+    padding: 0.4rem 0.25rem;
+}
+
+/* Logged-in user summary (avatar + username) */
+.cd-user {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border-radius: var(--bs-border-radius);
+    cursor: pointer;
+}
+
+.cd-user:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: var(--bs-emphasis-color);
+}
+
+.cd-user-avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: var(--bs-primary);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    user-select: none;
+}
+
+.cd-user-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+    color: var(--bs-body-color);
+}
+
+.cd-user-guest {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.cd-user-guest .btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
+/* Collapsed sidebar: bottom keeps only the avatar (logged in) or stacked buttons */
+.cd-page.cd-sidebar-collapsed .cd-user {
+    justify-content: center;
+    padding: 0.4rem 0;
+}
+
+.cd-page.cd-sidebar-collapsed .cd-user-name {
     display: none;
+}
+
+.cd-page.cd-sidebar-collapsed .cd-user-guest {
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.cd-page.cd-sidebar-collapsed .cd-user-guest .btn {
+    flex: 0 0 auto;
+    width: 100%;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+}
+
+/* User popup bubble (shown above the user chip) */
+.cd-user-menu {
+    position: fixed;
+    display: none;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 160px;
+    padding: 0.4rem;
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    z-index: 1080;
+}
+
+/* Arrow pointing down toward the user chip */
+.cd-user-menu::after {
+    content: "";
+    position: absolute;
+    left: 1.25rem;
+    bottom: -6px;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid var(--bs-body-bg);
+}
+
+.cd-user-menu form {
+    margin: 0;
+}
+
+.cd-user.cd-open .cd-user-menu {
+    display: flex;
+}
+
+.cd-user-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: none;
+    border-radius: var(--bs-border-radius);
+    background: none;
+    color: var(--bs-body-color);
+    text-align: left;
+    text-decoration: none;
+    font-size: 1rem;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cd-user-menu-link:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: var(--bs-emphasis-color);
+}
+
+.cd-user-menu-link .bi {
+    flex: 0 0 auto;
+    width: 1.25rem;
+    font-size: 1.125rem;
+    text-align: center;
 }
 
 .cd-brand {
