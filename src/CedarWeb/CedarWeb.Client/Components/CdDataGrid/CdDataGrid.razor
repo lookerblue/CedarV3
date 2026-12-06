@@ -12,9 +12,11 @@
                         @if (AllowSelection)
                         {
                             <th class="cd-grid-cell cd-grid-cell--select cd-grid-cell--frozen">
-                                <input type="checkbox" class="form-check-input cd-grid-check"
-                                       checked="@AllSelected"
-                                       @onchange="OnSelectAllChange" />
+                                <label class="cd-grid-check-label">
+                                    <input type="checkbox" class="form-check-input cd-grid-check"
+                                           checked="@AllSelected"
+                                           @onchange="OnSelectAllChange" />
+                                </label>
                             </th>
                         }
                         @foreach (var col in _columns)
@@ -57,9 +59,11 @@
                                 @if (AllowSelection)
                                 {
                                     <td class="cd-grid-cell cd-grid-cell--select cd-grid-cell--frozen">
-                                        <input type="checkbox" class="form-check-input cd-grid-check"
-                                               checked="@isSelected"
-                                               @onchange="(e) => OnRowSelectChange(item, e)" />
+                                        <label class="cd-grid-check-label">
+                                            <input type="checkbox" class="form-check-input cd-grid-check"
+                                                   checked="@isSelected"
+                                                   @onchange="(e) => OnRowSelectChange(item, e)" />
+                                        </label>
                                     </td>
                                 }
                                 @foreach (var col in _columns)

@@ -1,9 +1,5 @@
 <nav class="cd-paginator @(Bold ? "cd-paginator--bold" : null) @Class">
-    @if (ShowTotal)
-    {
-        <span class="cd-paginator-total">共 @TotalCount 条</span>
-    }
-
+    
     <ul class="pagination pagination-sm mb-0">
         @if (ShowFirstLast)
         {
@@ -58,6 +54,11 @@
                 <option value="@size">@size / 页</option>
             }
         </select>
+    }
+
+    @if (ShowTotal)
+    {
+        <span class="cd-paginator-total">共 @TotalCount 条</span>
     }
 </nav>
 

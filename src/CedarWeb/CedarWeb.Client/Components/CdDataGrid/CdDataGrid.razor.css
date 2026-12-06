@@ -85,6 +85,17 @@
     cursor: pointer;
 }
 
+/* Enlarged click target: the label fills the whole selection cell. */
+.cd-grid-check-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin: 0;
+}
+
 /* Sort indicator. */
 .cd-grid-sort {
     margin-left: 0.25rem;
