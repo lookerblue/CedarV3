@@ -23,7 +23,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         //Thread.Sleep(5000); // 模拟延迟，方便前端测试 loading 效果
 
         page = Math.Max(1, page);
-        pageSize = Math.Clamp(pageSize, 1, 100);
+        pageSize = Math.Clamp(pageSize, 1, 1000);
 
         var query = userManager.Users.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))

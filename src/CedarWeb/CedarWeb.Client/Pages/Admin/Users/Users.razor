@@ -6,6 +6,8 @@
 <PageTitle>用户管理</PageTitle>
 
 <div class="cd-admin-users">
+    <h1>Weather</h1>
+
     <div class="cd-admin-users-toolbar mb-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <input class="form-control" style="max-width: 16rem;" placeholder="搜索用户名/邮箱/手机号" @bind="search" />
@@ -30,7 +32,7 @@
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Sortable="false" Width="160px" Frozen>
                     <CellTemplate>
                         <a class="btn btn-sm btn-outline-secondary" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}")">详情</a>
-                        <a class="btn btn-sm btn-outline-primary" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}/Edit")">
+                    <a class="btn btn-sm btn-outline-secondary" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}/Edit")">
                             <i class="bi-pencil"></i>
                         </a>
                         <a class="btn btn-sm btn-outline-danger" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}/Delete")">
@@ -91,30 +93,25 @@
         }
     </div>
 
-    <div class="cd-admin-users-pager mt-2">
-        <nav>
-            <ul class="pagination pagination-sm mb-0">
-                <li class="page-item @(currentPage <= 1 ? "disabled" : null)">
-                    <button type="button" class="page-link" @onclick="() => GoToAsync(currentPage - 1)">上一页</button>
-                </li>
-                <li class="page-item disabled"><span class="page-link">第 @currentPage / @totalPages 页（共 @totalCount 条）</span></li>
-                <li class="page-item @(currentPage >= totalPages ? "disabled" : null)">
-                    <button type="button" class="page-link" @onclick="() => GoToAsync(currentPage + 1)">下一页</button>
-                </li>
-            </ul>
-        </nav>
+    <div class="cd-admin-users-pager mt-2 mb-1">
+        <CdPaginator Page="currentPage"
+                     PageChanged="OnPageChangedAsync"
+                     PageSize="pageSize"
+                     PageSizeChanged="OnPageSizeChangedAsync"
+                     TotalCount="totalCount" 
+                     Bold="false"
+                     ShowFirstLast="false"/>
     </div>
 </div>
 
 @code {
-    private const int pageSize = 50;
+    private int pageSize = 50;
     private string? search;
     private int currentPage = 1;
     private string? sortBy;
     private bool sortDesc;
     private List<UserListItemDto> users = new();
     private int totalCount;
-    private int totalPages;
     private bool loading = false;
     private string? error;
     private IReadOnlyList<UserListItemDto> selectedItems = Array.Empty<UserListItemDto>();
@@ -160,7 +157,6 @@
         var result = await Api.GetUsersAsync(search, currentPage, pageSize, sortBy, sortDesc);
         users = result.Items.ToList();
         totalCount = result.TotalCount;
-        totalPages = result.TotalPages;
     }
 
     private async Task SearchAsync()
@@ -169,13 +165,16 @@
         await LoadAsync();
     }
 
-    private async Task GoToAsync(int target)
+    private async Task OnPageChangedAsync(int page)
     {
-        if (target < 1 || target > totalPages)
-        {
-            return;
-        }
-        currentPage = target;
+        currentPage = page;
+        await LoadAsync();
+    }
+
+    private async Task OnPageSizeChangedAsync(int size)
+    {
+        pageSize = size;
+        currentPage = 1;
         await LoadAsync();
     }
 

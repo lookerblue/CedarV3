@@ -1,0 +1,23 @@
+.cd-paginator {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.cd-paginator--bold .page-link {
+    font-weight: 700;
+}
+
+.cd-paginator .pagination {
+    --bs-pagination-padding-x: 0.75rem;
+}
+
+.cd-paginator-total {
+    font-size: 0.85rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.cd-paginator-size {
+    width: auto;
+}

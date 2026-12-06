@@ -292,6 +292,12 @@ body {
     font-size: 0.85rem;
 }
 
+/* Hide the header/footer when they contain no content */
+.cd-main-top:empty,
+.cd-main-bottom:empty {
+    display: none;
+}
+
 /* --------------------------------------------------------------------------
    Main menu
    -------------------------------------------------------------------------- */

@@ -1,0 +1,163 @@
+<nav class="cd-paginator @(Bold ? "cd-paginator--bold" : null) @Class">
+    @if (ShowTotal)
+    {
+        <span class="cd-paginator-total">共 @TotalCount 条</span>
+    }
+
+    <ul class="pagination pagination-sm mb-0">
+        @if (ShowFirstLast)
+        {
+            <li class="page-item @(Page <= 1 ? "disabled" : null)">
+                <button type="button" class="page-link" @onclick="() => GoToAsync(1)" disabled="@(Page <= 1)">
+                    <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+                </button>
+            </li>
+        }
+        <li class="page-item @(Page <= 1 ? "disabled" : null)">
+            <button type="button" class="page-link" @onclick="() => GoToAsync(Page - 1)" disabled="@(Page <= 1)">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+        </li>
+
+        @foreach (var item in PageItems)
+        {
+            @if (item.IsEllipsis)
+            {
+                <li class="page-item">
+                    <button type="button" class="page-link" title="@(item.TargetPage < Page ? "上一组" : "下一组")" @onclick="() => GoToAsync(item.TargetPage)">…</button>
+                </li>
+            }
+            else
+            {
+                <li class="page-item @(item.Page == Page ? "active" : null)">
+                    <button type="button" class="page-link" @onclick="() => GoToAsync(item.Page)">@item.Page</button>
+                </li>
+            }
+        }
+
+        <li class="page-item @(Page >= TotalPages ? "disabled" : null)">
+            <button type="button" class="page-link" @onclick="() => GoToAsync(Page + 1)" disabled="@(Page >= TotalPages)">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </li>
+        @if (ShowFirstLast)
+        {
+            <li class="page-item @(Page >= TotalPages ? "disabled" : null)">
+                <button type="button" class="page-link" @onclick="() => GoToAsync(TotalPages)" disabled="@(Page >= TotalPages)">
+                    <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+                </button>
+            </li>
+        }
+    </ul>
+
+    @if (ShowPageSize)
+    {
+        <select class="form-select form-select-sm cd-paginator-size" @bind:get="PageSize" @bind:set="OnPageSizeSetAsync">
+            @foreach (var size in PageSizeOptions)
+            {
+                <option value="@size">@size / 页</option>
+            }
+        </select>
+    }
+</nav>
+
+@code {
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public int PageSize { get; set; } = 50;
+    [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public IReadOnlyList<int> PageSizeOptions { get; set; } = new[] { 20, 50, 100, 500 };
+    [Parameter] public int MaxVisiblePages { get; set; } = 7;
+    [Parameter] public bool ShowFirstLast { get; set; } = true;
+    [Parameter] public bool Bold { get; set; }
+    [Parameter] public bool ShowPageSize { get; set; } = true;
+    [Parameter] public bool ShowTotal { get; set; } = true;
+    [Parameter] public string? Class { get; set; }
+
+    private readonly record struct PageItem(int Page, bool IsEllipsis, int TargetPage)
+    {
+        public static PageItem PageOf(int page) => new(page, false, 0);
+        public static PageItem EllipsisOf(int target) => new(-1, true, target);
+    }
+
+    private int TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+
+    private IReadOnlyList<PageItem> PageItems
+    {
+        get
+        {
+            var t = TotalPages;
+            if (t <= 1)
+            {
+                return Array.Empty<PageItem>();
+            }
+
+            var items = new List<PageItem>();
+            if (t <= MaxVisiblePages)
+            {
+                for (var p = 1; p <= t; p++)
+                {
+                    items.Add(PageItem.PageOf(p));
+                }
+                return items;
+            }
+
+            var middleCount = Math.Max(1, MaxVisiblePages - 2);
+            var left = Page - middleCount / 2;
+            var right = left + middleCount - 1;
+
+            if (left < 2)
+            {
+                left = 2;
+                right = left + middleCount - 1;
+            }
+            if (right > t - 1)
+            {
+                right = t - 1;
+                left = right - middleCount + 1;
+                if (left < 2)
+                {
+                    left = 2;
+                }
+            }
+
+            items.Add(PageItem.PageOf(1));
+            if (left > 2)
+            {
+                items.Add(PageItem.EllipsisOf(Math.Max(1, left - middleCount)));
+            }
+            for (var p = left; p <= right; p++)
+            {
+                items.Add(PageItem.PageOf(p));
+            }
+            if (right < t - 1)
+            {
+                items.Add(PageItem.EllipsisOf(Math.Min(t, right + middleCount)));
+            }
+            items.Add(PageItem.PageOf(t));
+            return items;
+        }
+    }
+
+    private async Task GoToAsync(int page)
+    {
+        if (TotalPages <= 0)
+        {
+            return;
+        }
+        page = Math.Clamp(page, 1, TotalPages);
+        if (page != Page)
+        {
+            await PageChanged.InvokeAsync(page);
+        }
+    }
+
+    private async Task OnPageSizeSetAsync(int size)
+    {
+        if (size > 0 && size != PageSize)
+        {
+            await PageSizeChanged.InvokeAsync(size);
+        }
+    }
+}
