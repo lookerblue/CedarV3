@@ -6,7 +6,7 @@
 {
     <div class="@RootClasses()" style="@GetRootStyle()">
         <div class="cd-grid-body" @ref="_bodyRef">
-            <table class="cd-grid-table table align-middle">
+            <table class="cd-grid-table table align-middle @(Small ? "cd-grid-table--small" : null)">
                 <thead>
                     <tr>
                         @if (AllowSelection)
@@ -99,6 +99,7 @@ else
     [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
     [Parameter] public bool AllowSelection { get; set; } = true;
     [Parameter] public bool RowHover { get; set; } = true;
+    [Parameter] public bool Small { get; set; }
     [Parameter] public Func<TItem, object>? RowKey { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public string? Class { get; set; }
@@ -178,9 +179,13 @@ else
 
     private string? SortIconClass(CdDataGridColumn<TItem> col)
     {
-        if (!IsSortable(col) || col.SortField != SortField)
+        if (!IsSortable(col))
         {
             return null;
+        }
+        if (col.SortField != SortField)
+        {
+            return "bi-arrow-down-up";
         }
         return SortDescending ? "bi-caret-down-fill" : "bi-caret-up-fill";
     }

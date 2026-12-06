@@ -14,8 +14,11 @@
 }
 
 .cd-paginator-total {
-    font-size: 0.85rem;
     color: var(--bs-secondary-color, #6c757d);
+}
+
+.cd-paginator--small .cd-paginator-total {
+    font-size: var(--cd-font-size-sm);
 }
 
 .cd-paginator-size {

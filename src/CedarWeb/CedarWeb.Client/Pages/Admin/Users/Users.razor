@@ -11,9 +11,10 @@
 
     <div class="cd-admin-users-toolbar mb-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a class="btn btn-success btn-sm" href="Admin/Users/Create">新建用户</a>
             <input class="form-control form-control-sm" style="max-width: 16rem;" placeholder="搜索用户名/邮箱/手机号" @bind="search" />
             <button type="button" class="btn btn-primary btn-sm" @onclick="SearchAsync">搜索</button>
-            <a class="btn btn-success btn-sm" href="Admin/Users/Create">新建用户</a>
+            
             @if (selectedItems.Count > 0)
             {
                 <span class="small text-muted">已选 @selectedItems.Count 项</span>
@@ -29,7 +30,8 @@
                         SortDescending="@sortDesc"
                         OnSortChanged="OnSortChangedAsync"
                         SelectedItemsChanged="OnSelectedItemsChanged"
-                        RowHover="false">
+                        RowHover="false"
+                        Small="true">
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Sortable="false" Width="120px" Frozen>
                     <CellTemplate>
                         <a class="btn btn-sm btn-outline-secondary" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}")">详情</a>
@@ -94,14 +96,15 @@
         }
     </div>
 
-    <div class="cd-admin-users-pager mt-2 mb-1">
+    <div class="cd-admin-users-pager mt-2 mb-2">
         <CdPaginator Page="currentPage"
                      PageChanged="OnPageChangedAsync"
                      PageSize="pageSize"
                      PageSizeChanged="OnPageSizeChangedAsync"
                      TotalCount="totalCount" 
                      Bold="false"
-                     ShowFirstLast="false"/>
+                     ShowFirstLast="false"
+                     Small="true"/>
     </div>
 </div>
 

@@ -49,6 +49,11 @@
     table-layout: fixed;
     margin: 0;
     white-space: nowrap;
+    font-size: 1rem;
+}
+
+.cd-grid-table.cd-grid-table--small {
+    font-size: var(--cd-font-size-sm);
 }
 
 /* Vertical lines between columns. */

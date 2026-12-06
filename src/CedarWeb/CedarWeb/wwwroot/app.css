@@ -3,6 +3,31 @@ html, body {
     font-size: 14px;
 }
 
+:root {
+    --cd-font-size-sm: 0.928rem;
+}
+
+/* Unified "small" font-size override (Bootstrap small = 0.875rem / 0.875em). */
+.form-control-sm,
+.form-select-sm {
+    font-size: var(--cd-font-size-sm);
+}
+
+.btn-sm {
+    --bs-btn-font-size: var(--cd-font-size-sm);
+}
+
+.pagination-sm {
+    --bs-pagination-font-size: var(--cd-font-size-sm);
+}
+
+.small,
+small {
+    font-size: var(--cd-font-size-sm);
+}
+
+/* ----- */
+
 a, .btn-link {
     color: #006bb7;
 }

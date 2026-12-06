@@ -1,6 +1,6 @@
-<nav class="cd-paginator @(Bold ? "cd-paginator--bold" : null) @Class">
+<nav class="cd-paginator @(Bold ? "cd-paginator--bold" : null) @(Small ? "cd-paginator--small" : null) @Class">
     
-    <ul class="pagination pagination-sm mb-0">
+    <ul class="pagination @(Small ? "pagination-sm" : null) mb-0">
         @if (ShowFirstLast)
         {
             <li class="page-item @(Page <= 1 ? "disabled" : null)">
@@ -48,7 +48,7 @@
 
     @if (ShowPageSize)
     {
-        <select class="form-select form-select-sm cd-paginator-size" @bind:get="PageSize" @bind:set="OnPageSizeSetAsync">
+        <select class="form-select @(Small ? "form-select-sm" : null) cd-paginator-size" @bind:get="PageSize" @bind:set="OnPageSizeSetAsync">
             @foreach (var size in PageSizeOptions)
             {
                 <option value="@size">@size / 页</option>
@@ -72,6 +72,7 @@
     [Parameter] public int MaxVisiblePages { get; set; } = 7;
     [Parameter] public bool ShowFirstLast { get; set; } = true;
     [Parameter] public bool Bold { get; set; }
+    [Parameter] public bool Small { get; set; }
     [Parameter] public bool ShowPageSize { get; set; } = true;
     [Parameter] public bool ShowTotal { get; set; } = true;
     [Parameter] public string? Class { get; set; }
