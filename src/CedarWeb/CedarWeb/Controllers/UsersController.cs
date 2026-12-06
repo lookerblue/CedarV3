@@ -20,6 +20,8 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         [FromQuery] string? sortBy = null,
         [FromQuery] bool sortDesc = false)
     {
+        //Thread.Sleep(5000); // 模拟延迟，方便前端测试 loading 效果
+
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
