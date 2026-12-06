@@ -16,6 +16,8 @@ html, body {
 
 .btn-sm {
     --bs-btn-font-size: var(--cd-font-size-sm);
+    --bs-btn-padding-y: 0.25rem;
+    --bs-btn-padding-x: 0.6rem;
 }
 
 .pagination-sm {
@@ -27,6 +29,7 @@ small {
     font-size: var(--cd-font-size-sm);
 }
 
+/* 定义一个比 btn-sm 更小的按钮 */
 .btn-xs {
     --bs-btn-padding-y: 0.08rem;
     --bs-btn-padding-x: 0.375rem;
@@ -34,8 +37,48 @@ small {
     --bs-btn-border-radius: var(--bs-border-radius-sm);
 }
 
-/* ----- */
+.btn-light {
+    --bs-btn-border-color: #ebeef1;
+    --bs-btn-hover-bg: #e5ecf2;
+    --bs-btn-hover-border-color: #bacbde
+}
 
+.btn-outline-primary {
+    --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
+    --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-active-bg: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+}
+
+.btn-outline-secondary {
+    --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
+    --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-active-bg: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+}
+
+.btn-outline-success {
+    --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
+    --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-active-bg: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+}
+
+
+
+/* ----- */
 a, .btn-link {
     color: #006bb7;
 }

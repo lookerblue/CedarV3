@@ -11,10 +11,13 @@
 
     <div class="cd-admin-users-toolbar mb-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-success btn-sm" href="Admin/Users/Create">新建用户</a>
+            <a class="btn btn-primary btn-sm" href="Admin/Users/Create">
+                <i class="bi bi-plus-lg"></i>
+            </a>
             <input class="form-control form-control-sm" style="max-width: 16rem;" placeholder="搜索用户名/邮箱/手机号" @bind="search" />
-            <button type="button" class="btn btn-primary btn-sm" @onclick="SearchAsync">搜索</button>
-            
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="SearchAsync">搜索</button>
+            <button type="button" class="btn btn-outline-success btn-sm" @onclick="SearchAsync">搜索</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="SearchAsync">搜索</button>
             @if (selectedItems.Count > 0)
             {
                 <span class="small text-muted">已选 @selectedItems.Count 项</span>
@@ -34,11 +37,11 @@
                         Small="true">
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Sortable="false" Width="120px" Frozen>
                     <CellTemplate>
-                        <a class="btn btn-xs btn-outline-secondary" href="@($"Admin/Users/{context.Id}")">详情</a>
-                        <a class="btn btn-xs btn-outline-secondary" href="@($"Admin/Users/{context.Id}/Edit")">
+                        <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a>
+                        <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
                             <i class="bi-pencil"></i>
                         </a>
-                        <a class="btn btn-xs btn-outline-danger" href="@($"Admin/Users/{context.Id}/Delete")">
+                        <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">
                             <i class="bi-x-lg"></i>
                         </a>
                     </CellTemplate>
