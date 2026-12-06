@@ -34,11 +34,11 @@
                         Small="true">
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Sortable="false" Width="120px" Frozen>
                     <CellTemplate>
-                        <a class="btn btn-sm btn-outline-secondary" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}")">详情</a>
-                        <a class="btn btn-sm btn-outline-secondary" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}/Edit")">
+                        <a class="btn btn-xs btn-outline-secondary" href="@($"Admin/Users/{context.Id}")">详情</a>
+                        <a class="btn btn-xs btn-outline-secondary" href="@($"Admin/Users/{context.Id}/Edit")">
                             <i class="bi-pencil"></i>
                         </a>
-                        <a class="btn btn-sm btn-outline-danger" style="padding:1px 6px" href="@($"Admin/Users/{context.Id}/Delete")">
+                        <a class="btn btn-xs btn-outline-danger" href="@($"Admin/Users/{context.Id}/Delete")">
                             <i class="bi-x-lg"></i>
                         </a>
                     </CellTemplate>
