@@ -14,6 +14,7 @@ html, body {
     font-size: var(--cd-font-size-sm);
 }
 
+/* Unified "small" button size override */
 .btn-sm {
     --bs-btn-font-size: var(--cd-font-size-sm);
     --bs-btn-padding-y: 0.25rem;
