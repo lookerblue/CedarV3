@@ -41,12 +41,13 @@
 }
 
 /* `separate` is required so sticky header/frozen-column borders scroll correctly.
-   `fixed` makes every column honor its specified width even when the table
-   overflows horizontally. */
+   `auto` sizes columns without an explicit Width to their content; min-width keeps
+   the table filling the container when content is short and scrolls when wide. */
 .cd-grid-table {
     border-collapse: separate;
     border-spacing: 0;
-    table-layout: fixed;
+    table-layout: auto;
+    min-width: 100%;
     margin: 0;
     white-space: nowrap;
     font-size: 1rem;
@@ -82,6 +83,7 @@
 /* Selection column. */
 .cd-grid-cell--select {
     width: 3rem;
+    min-width: 3rem;
     text-align: center;
 }
 

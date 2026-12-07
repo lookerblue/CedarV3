@@ -33,7 +33,7 @@
                         SelectedItemsChanged="OnSelectedItemsChanged"
                         RowHover="false"
                         Small="true">
-                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Sortable="false" Width="120px" Frozen>
+                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Sortable="false" Frozen>
                     <CellTemplate>
                         <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a>
                         <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
@@ -44,25 +44,25 @@
                         </a>
                     </CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortField="userName" Width="220px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortField="userName">
                     <CellTemplate>@context.UserName</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="邮箱" SortField="email" Width="210px" >
+                <CdDataGridColumn TItem="UserListItemDto" Title="邮箱" SortField="email">
                     <CellTemplate>@context.Email</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="手机号" SortField="phoneNumber" Width="130px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="手机号" SortField="phoneNumber">
                     <CellTemplate>@context.PhoneNumber</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="用户ID" Sortable="false" Width="300px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="用户ID" Sortable="false">
                     <CellTemplate>@context.Id</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="邮箱已确认" Sortable="false" Width="110px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="邮箱已确认" Sortable="false">
                     <CellTemplate>@(context.EmailConfirmed ? "是" : "否")</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="启用锁定" Sortable="false" Width="110px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="启用锁定" Sortable="false">
                     <CellTemplate>@(context.LockoutEnabled ? "是" : "否")</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="角色" Sortable="false" Width="140px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="角色" Sortable="false">
                     <CellTemplate>
                         @if (context.Roles is null || context.Roles.Count == 0)
                         {
@@ -77,7 +77,7 @@
                         }
                     </CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="状态" Sortable="false" Width="110px">
+                <CdDataGridColumn TItem="UserListItemDto" Title="状态" Sortable="false">
                     <CellTemplate>@StatusText(context)</CellTemplate>
                 </CdDataGridColumn>
             </CdDataGrid>
