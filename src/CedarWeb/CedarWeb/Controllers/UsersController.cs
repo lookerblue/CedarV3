@@ -215,6 +215,9 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         {
             "email" => sortDesc ? query.OrderByDescending(u => u.Email) : query.OrderBy(u => u.Email),
             "phonenumber" => sortDesc ? query.OrderByDescending(u => u.PhoneNumber) : query.OrderBy(u => u.PhoneNumber),
+            "id" => sortDesc ? query.OrderByDescending(u => u.Id) : query.OrderBy(u => u.Id),
+            "emailconfirmed" => sortDesc ? query.OrderByDescending(u => u.EmailConfirmed) : query.OrderBy(u => u.EmailConfirmed),
+            "lockoutenabled" => sortDesc ? query.OrderByDescending(u => u.LockoutEnabled) : query.OrderBy(u => u.LockoutEnabled),
             _ => sortDesc ? query.OrderByDescending(u => u.UserName) : query.OrderBy(u => u.UserName),
         };
 

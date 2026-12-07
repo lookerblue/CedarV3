@@ -1,14 +1,14 @@
 @typeparam TItem
 @attribute [CascadingTypeParameter(nameof(TItem))]
 @using CedarWeb.Client.Components.CdDataGrid
+@using System.Linq.Expressions
 
 @code {
     [CascadingParameter]
     internal CdDataGrid<TItem>? Grid { get; set; }
 
     [Parameter] public string Title { get; set; } = "";
-    [Parameter] public string? SortField { get; set; }
-    [Parameter] public bool Sortable { get; set; } = true;
+    [Parameter] public Expression<Func<TItem, object>>? SortBy { get; set; }
     [Parameter] public string? Width { get; set; }
     [Parameter] public bool Frozen { get; set; }
     [Parameter] public string? HeaderClass { get; set; }
