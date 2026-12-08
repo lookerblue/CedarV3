@@ -18,7 +18,7 @@ html, body {
 .btn-sm {
     --bs-btn-font-size: var(--cd-font-size-sm);
     --bs-btn-padding-y: 0.25rem;
-    --bs-btn-padding-x: 0.6rem;
+    --bs-btn-padding-x: 0.75rem;
 }
 
 .pagination-sm {
@@ -33,7 +33,7 @@ small {
 /* 定义一个比 btn-sm 更小的按钮 */
 .btn-xs {
     --bs-btn-padding-y: 0.08rem;
-    --bs-btn-padding-x: 0.375rem;
+    --bs-btn-padding-x: 0.475rem;
     --bs-btn-font-size: 0.875rem;
     --bs-btn-border-radius: var(--bs-border-radius-sm);
 }
@@ -52,14 +52,20 @@ small {
 .btn-outline-info,
 .btn-outline-light,
 .btn-outline-dark {
+    /* 正常态 */
     --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 15%, transparent);
     --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
     --bs-btn-hover-bg: color-mix(in srgb, var(--bs-btn-color) 25%, transparent);
     --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
     --bs-btn-hover-color: var(--bs-btn-color);
+    /* 激活态 */
     --bs-btn-active-color: var(--bs-btn-color);
     --bs-btn-active-bg: color-mix(in srgb, var(--bs-btn-color) 35%, transparent);
     --bs-btn-active-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    /* 禁用态 */
+    --bs-btn-disabled-color: var(--bs-btn-color);
+    --bs-btn-disabled-bg: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
+    --bs-btn-disabled-border-color: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
 }
 
 

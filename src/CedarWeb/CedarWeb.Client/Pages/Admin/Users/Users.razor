@@ -35,7 +35,7 @@
                         SelectedItemsChanged="OnSelectedItemsChanged"
                         RowHover="false"
                         Small="true">
-                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen>
+                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center">
                     <CellTemplate>
                         <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a>
                         <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
