@@ -10,9 +10,31 @@
     <h5>用户管理</h5>
 
     <div class="cd-admin-users-toolbar mb-2">
-        <div class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="d-flex flex-wrap gap-1 align-items-center">
             <a class="btn btn-primary btn-sm" href="Admin/Users/Create">
                 <i class="bi bi-plus-lg"></i>
+            </a>
+            <div class="btn-group">
+                <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    导出
+                </button>
+                <ul class="dropdown-menu" style="">
+                    <li>
+                        <a class="dropdown-item" href="#">
+                            <i class="bi bi-check2 text-primary me-2"></i>
+                            所选
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="#">
+                            <i class="bi bi-check2-all text-success me-2"></i>
+                            全部
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            <a class="btn btn-light btn-sm" href="Admin/Users/Create">
+                <i class="bi bi-trash3 text-danger"></i>
             </a>
             @if (selectedItems.Count > 0)
             {

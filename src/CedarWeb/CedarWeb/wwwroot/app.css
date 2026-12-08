@@ -18,7 +18,7 @@ html, body {
 .btn-sm {
     --bs-btn-font-size: var(--cd-font-size-sm);
     --bs-btn-padding-y: 0.25rem;
-    --bs-btn-padding-x: 0.75rem;
+    --bs-btn-padding-x: 0.7rem;
 }
 
 .pagination-sm {
@@ -44,6 +44,10 @@ small {
     --bs-btn-hover-border-color: #bacbde
 }
 
+.btn-outline-primary {
+    --bs-btn-color: #537da1;
+}
+
 .btn-outline-primary,
 .btn-outline-secondary,
 .btn-outline-success,
@@ -52,12 +56,13 @@ small {
 .btn-outline-info,
 .btn-outline-light,
 .btn-outline-dark {
+    color: #373737;
     /* 正常态 */
     --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 15%, transparent);
     --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
     --bs-btn-hover-bg: color-mix(in srgb, var(--bs-btn-color) 25%, transparent);
     --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
-    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-color: #000;
     /* 激活态 */
     --bs-btn-active-color: var(--bs-btn-color);
     --bs-btn-active-bg: color-mix(in srgb, var(--bs-btn-color) 35%, transparent);
