@@ -10,12 +10,12 @@
     <h5>用户管理</h5>
 
     <div class="cd-admin-users-toolbar mb-2">
-        <div class="d-flex flex-wrap gap-1 align-items-center">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
             <a class="btn btn-primary btn-sm" href="Admin/Users/Create">
                 <i class="bi bi-plus-lg"></i>
             </a>
             <div class="btn-group">
-                <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     导出
                 </button>
                 <ul class="dropdown-menu" style="">
@@ -33,7 +33,7 @@
                     </li>
                 </ul>
             </div>
-            <a class="btn btn-light btn-sm" href="Admin/Users/Create">
+            <a class="btn btn-outline-light btn-sm" href="Admin/Users/Create">
                 <i class="bi bi-trash3 text-danger"></i>
             </a>
             @if (selectedItems.Count > 0)
@@ -60,7 +60,7 @@
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center">
                     <CellTemplate>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a> *@
-                        <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
+                        <a class="btn btn-outline-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
                             <i class="bi-pencil"></i>
                         </a>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">

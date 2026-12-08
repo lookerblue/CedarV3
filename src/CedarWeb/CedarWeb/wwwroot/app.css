@@ -44,8 +44,20 @@ small {
     --bs-btn-hover-border-color: #bacbde
 }
 
-.btn-outline-primary {
-    --bs-btn-color: #537da1;
+
+.btn-outline-light {
+    color: #373737;
+    /* 正常态 */
+    --bs-btn-bg: #f8f9fa;
+    --bs-btn-border-color: #dee2e6;
+    /* 悬停态 */
+    --bs-btn-hover-color: #000;
+    --bs-btn-hover-bg: #e5ecf2;
+    --bs-btn-hover-border-color: #bacbde;
+    /* 激活态 */
+    --bs-btn-active-color: #000;
+    --bs-btn-active-bg: #d2dde5;
+    --bs-btn-active-border-color: #b0bece;
 }
 
 .btn-outline-primary,
@@ -54,23 +66,23 @@ small {
 .btn-outline-danger,
 .btn-outline-warning,
 .btn-outline-info,
-.btn-outline-light,
 .btn-outline-dark {
     color: #373737;
     /* 正常态 */
     --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 15%, transparent);
-    --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
+    /* 悬停态 */
     --bs-btn-hover-bg: color-mix(in srgb, var(--bs-btn-color) 25%, transparent);
-    --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-btn-color) 50%, transparent);
     --bs-btn-hover-color: #000;
     /* 激活态 */
-    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-active-color: #000;
     --bs-btn-active-bg: color-mix(in srgb, var(--bs-btn-color) 35%, transparent);
     --bs-btn-active-border-color: color-mix(in srgb, var(--bs-btn-color) 20%, transparent);
     /* 禁用态 */
-    --bs-btn-disabled-color: var(--bs-btn-color);
-    --bs-btn-disabled-bg: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
-    --bs-btn-disabled-border-color: color-mix(in srgb, var(--bs-btn-color) 10%, transparent);
+    --bs-btn-disabled-color: #929292;
+    --bs-btn-disabled-bg: #e1e1e1;
+    --bs-btn-disabled-border-color: #c4c4c4;
 }
 
 
