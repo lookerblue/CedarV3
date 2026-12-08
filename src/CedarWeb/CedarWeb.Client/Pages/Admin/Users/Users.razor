@@ -22,7 +22,7 @@
     </div>
 
     <div class="cd-admin-users-search mb-2">
-        <CdSearchBox Fields="SearchFields" OnSearch="OnSearchAsync" />
+        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
     </div>
 
     <div class="cd-admin-users-grid">
@@ -37,13 +37,13 @@
                         Small="true">
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center">
                     <CellTemplate>
-                        <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a>
+                        @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a> *@
                         <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
                             <i class="bi-pencil"></i>
                         </a>
-                        <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">
+                        @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">
                             <i class="bi-x-lg"></i>
-                        </a>
+                        </a> *@
                     </CellTemplate>
                 </CdDataGridColumn>
                 <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortBy="u => u.UserName">

@@ -1,19 +1,25 @@
 @using CedarWeb.Client.Components.CdSearch
 
-<div class="cd-search-box">
-    @foreach (var condition in _conditions)
-    {
-        <CdSearchRow Fields="Fields" Condition="condition" OnRemove="() => Remove(condition)" />
-    }
+<div class="card cd-search-panel">
+    <div class="card-body">
+        @foreach (var condition in _conditions)
+        {
+            <CdSearchRow Fields="Fields" Condition="condition" OnRemove="() => Remove(condition)" />
+        }
+    </div>
 
-    <div class="cd-search-actions">
-        <button type="button" class="btn btn-light btn-sm" @onclick="Add">
+    <div class="card-footer bg-light d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="Add">
             <i class="bi bi-plus-lg" aria-hidden="true"></i>
             添加
         </button>
         <button type="button" class="btn btn-primary btn-sm" @onclick="Search">
             <i class="bi bi-search" aria-hidden="true"></i>
             搜索
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            重置
         </button>
     </div>
 </div>

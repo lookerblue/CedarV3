@@ -6,6 +6,10 @@
     margin-bottom: 0.5rem;
 }
 
+.cd-search-row:last-child {
+    margin-bottom: 0;
+}
+
 .cd-search-field {
     width: 10rem;
 }

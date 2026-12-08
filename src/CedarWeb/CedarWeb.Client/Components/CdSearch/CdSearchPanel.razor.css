@@ -1,0 +1,4 @@
+/* Card border 与侧边栏边框保持一致（var(--bs-border-color)）。 */
+.cd-search-panel {
+    --bs-card-border-color: var(--bs-border-color);
+}
