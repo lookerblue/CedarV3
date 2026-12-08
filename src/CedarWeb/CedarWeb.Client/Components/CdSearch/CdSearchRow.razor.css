@@ -1,0 +1,29 @@
+.cd-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.cd-search-field {
+    width: 10rem;
+}
+
+.cd-search-op {
+    width: 9rem;
+}
+
+.cd-search-value {
+    flex: 1 1 12rem;
+}
+
+.cd-search-range {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.cd-search-range-sep {
+    color: var(--bs-secondary-color);
+}

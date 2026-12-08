@@ -1,0 +1,58 @@
+@using CedarWeb.Client.Components.CdSearch
+
+<div class="cd-search-box">
+    @foreach (var condition in _conditions)
+    {
+        <CdSearchRow Fields="Fields" Condition="condition" OnRemove="() => Remove(condition)" />
+    }
+
+    <div class="cd-search-actions">
+        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="Add">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            添加搜索行
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" @onclick="Search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            执行搜索
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<CdSearchField> Fields { get; set; } = Array.Empty<CdSearchField>();
+    [Parameter] public EventCallback<IReadOnlyList<CdSearchCondition>> OnSearch { get; set; }
+
+    private readonly List<CdSearchCondition> _conditions = new();
+
+    protected override void OnInitialized()
+    {
+        if (Fields.Count > 0)
+        {
+            Add();
+        }
+    }
+
+    private void Add()
+    {
+        if (Fields.Count == 0)
+        {
+            return;
+        }
+        var field = Fields[0];
+        _conditions.Add(new CdSearchCondition
+        {
+            Field = field,
+            Operator = CdSearchOperators.For(field.Type).FirstOrDefault(),
+        });
+    }
+
+    private void Remove(CdSearchCondition condition)
+    {
+        _conditions.Remove(condition);
+    }
+
+    private async Task Search()
+    {
+        await OnSearch.InvokeAsync(_conditions);
+    }
+}

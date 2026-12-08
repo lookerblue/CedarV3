@@ -1,3 +1,6 @@
+using System.Linq.Expressions;
+using System.Text.Json;
+using CedarWeb.Client.Components.CdSearch;
 using CedarWeb.Client.Models;
 using CedarWeb.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +17,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
 {
     [HttpGet]
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetUsers(
-        [FromQuery] string? search,
+        [FromQuery] string? filters,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? sortBy = null,
@@ -26,14 +29,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         pageSize = Math.Clamp(pageSize, 1, 1000);
 
         var query = userManager.Users.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            query = query.Where(u =>
-                (u.UserName != null && u.UserName.Contains(term)) ||
-                (u.Email != null && u.Email.Contains(term)) ||
-                (u.PhoneNumber != null && u.PhoneNumber.Contains(term)));
-        }
+        query = ApplyFilters(query, filters);
 
         query = ApplySort(query, sortBy, sortDesc);
 
@@ -208,6 +204,130 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         }
 
         return NoContent();
+    }
+
+    private static readonly JsonSerializerOptions FilterJsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static IQueryable<ApplicationUser> ApplyFilters(IQueryable<ApplicationUser> query, string? filters)
+    {
+        if (string.IsNullOrWhiteSpace(filters))
+        {
+            return query;
+        }
+
+        List<CdSearchFilterDto>? list;
+        try
+        {
+            list = JsonSerializer.Deserialize<List<CdSearchFilterDto>>(filters, FilterJsonOptions);
+        }
+        catch
+        {
+            return query;
+        }
+
+        if (list is null)
+        {
+            return query;
+        }
+
+        foreach (var f in list)
+        {
+            query = ApplyFilter(query, f);
+        }
+        return query;
+    }
+
+    private static IQueryable<ApplicationUser> ApplyFilter(IQueryable<ApplicationUser> query, CdSearchFilterDto f)
+    {
+        var field = f.Field?.ToLowerInvariant() ?? "";
+        var op = f.Op?.ToLowerInvariant() ?? "";
+
+        return field switch
+        {
+            "username" => ApplyString(query, u => u.UserName, op, f.Value),
+            "email" => ApplyString(query, u => u.Email, op, f.Value),
+            "phonenumber" => ApplyString(query, u => u.PhoneNumber, op, f.Value),
+            "id" => ApplyString(query, u => u.Id, op, f.Value),
+            "emailconfirmed" => ApplyBool(query, u => u.EmailConfirmed, op),
+            "lockoutenabled" => ApplyBool(query, u => u.LockoutEnabled, op),
+            "lockoutend" => ApplyDate(query, op, f.Value, f.Start, f.End),
+            _ => query,
+        };
+    }
+
+    private static IQueryable<ApplicationUser> ApplyString(
+        IQueryable<ApplicationUser> query,
+        Expression<Func<ApplicationUser, string?>> selector,
+        string op,
+        string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return query;
+        }
+
+        var containsMethod = typeof(string).GetMethod(nameof(string.Contains), new[] { typeof(string) })!;
+        var param = selector.Parameters[0];
+        var prop = selector.Body;
+        var coalesced = Expression.Coalesce(prop, Expression.Constant(string.Empty, typeof(string)));
+        var contains = Expression.Call(coalesced, containsMethod, Expression.Constant(value, typeof(string)));
+
+        Expression<Func<ApplicationUser, bool>>? predicate = op switch
+        {
+            "contains" => Expression.Lambda<Func<ApplicationUser, bool>>(contains, param),
+            "notcontains" => Expression.Lambda<Func<ApplicationUser, bool>>(Expression.Not(contains), param),
+            "eq" => Expression.Lambda<Func<ApplicationUser, bool>>(
+                Expression.Equal(prop, Expression.Constant(value, typeof(string))), param),
+            "noteq" => Expression.Lambda<Func<ApplicationUser, bool>>(
+                Expression.NotEqual(prop, Expression.Constant(value, typeof(string))), param),
+            _ => null,
+        };
+
+        return predicate is null ? query : query.Where(predicate);
+    }
+
+    private static IQueryable<ApplicationUser> ApplyBool(
+        IQueryable<ApplicationUser> query,
+        Expression<Func<ApplicationUser, bool>> selector,
+        string op)
+    {
+        var param = selector.Parameters[0];
+        var prop = selector.Body;
+
+        Expression<Func<ApplicationUser, bool>>? predicate = op switch
+        {
+            "istrue" => Expression.Lambda<Func<ApplicationUser, bool>>(prop, param),
+            "isfalse" => Expression.Lambda<Func<ApplicationUser, bool>>(Expression.Not(prop), param),
+            _ => null,
+        };
+
+        return predicate is null ? query : query.Where(predicate);
+    }
+
+    private static IQueryable<ApplicationUser> ApplyDate(
+        IQueryable<ApplicationUser> query,
+        string op,
+        string? value,
+        string? start,
+        string? end)
+    {
+        if (op == "before" && DateOnly.TryParse(value, out var before))
+        {
+            var t = new DateTimeOffset(before.ToDateTime(TimeOnly.MinValue));
+            return query.Where(u => u.LockoutEnd != null && u.LockoutEnd < t);
+        }
+        if (op == "after" && DateOnly.TryParse(value, out var after))
+        {
+            var t = new DateTimeOffset(after.ToDateTime(TimeOnly.MinValue));
+            return query.Where(u => u.LockoutEnd != null && u.LockoutEnd > t);
+        }
+        if (op == "between" && DateOnly.TryParse(start, out var from) && DateOnly.TryParse(end, out var to))
+        {
+            var st = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue));
+            var et = new DateTimeOffset(to.ToDateTime(TimeOnly.MinValue));
+            return query.Where(u => u.LockoutEnd != null && u.LockoutEnd >= st && u.LockoutEnd <= et);
+        }
+        return query;
     }
 
     private static IQueryable<ApplicationUser> ApplySort(IQueryable<ApplicationUser> query, string? sortBy, bool sortDesc)

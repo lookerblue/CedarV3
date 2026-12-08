@@ -10,7 +10,7 @@ public sealed class UserApiClient(HttpClient http)
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<PagedResult<UserListItemDto>> GetUsersAsync(
-        string? search,
+        string? filters,
         int page,
         int pageSize,
         string? sortBy = null,
@@ -18,9 +18,9 @@ public sealed class UserApiClient(HttpClient http)
         CancellationToken ct = default)
     {
         var url = new StringBuilder("api/users?page=").Append(page).Append("&pageSize=").Append(pageSize);
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(filters))
         {
-            url.Append("&search=").Append(Uri.EscapeDataString(search));
+            url.Append("&filters=").Append(Uri.EscapeDataString(filters));
         }
         if (!string.IsNullOrWhiteSpace(sortBy))
         {

@@ -1,0 +1,116 @@
+@using CedarWeb.Client.Components.CdSearch
+
+<div class="cd-search-row">
+    <select class="form-select form-select-sm cd-search-field" @bind="fieldName" @bind:after="OnFieldChanged">
+        @foreach (var f in Fields)
+        {
+            <option value="@f.Field">@f.Label</option>
+        }
+    </select>
+
+    <select class="form-select form-select-sm cd-search-op" @bind="Condition.Operator" @bind:after="OnOperatorChanged">
+        @foreach (var op in Operators)
+        {
+            <option value="@op">@CdSearchOperators.Label(op)</option>
+        }
+    </select>
+
+    <div class="cd-search-value">
+        @switch (Condition.Field.Type)
+        {
+            case CdSearchFieldType.String:
+            case CdSearchFieldType.Guid:
+                <input class="form-control form-control-sm" @bind="Condition.Value" placeholder="值" />
+                break;
+            case CdSearchFieldType.Int:
+                <input type="number" class="form-control form-control-sm" @bind="Condition.Value" placeholder="值" />
+                break;
+            case CdSearchFieldType.Decimal:
+                <input type="number" step="any" class="form-control form-control-sm" @bind="Condition.Value" placeholder="值" />
+                break;
+            case CdSearchFieldType.Enum:
+                <select class="form-select form-select-sm" @bind="Condition.Value">
+                    @foreach (var opt in Condition.Field.Options ?? Array.Empty<CdSearchOption>())
+                    {
+                        <option value="@opt.Value">@opt.Label</option>
+                    }
+                </select>
+                break;
+            case CdSearchFieldType.DateTime:
+                if (Condition.Operator == CdSearchOperator.Between)
+                {
+                    <div class="cd-search-range">
+                        <input type="date" class="form-control form-control-sm" @bind="RangeStart" />
+                        <span class="cd-search-range-sep">~</span>
+                        <input type="date" class="form-control form-control-sm" @bind="RangeEnd" />
+                    </div>
+                }
+                else
+                {
+                    <input type="date" class="form-control form-control-sm" @bind="SingleDate" />
+                }
+                break;
+        }
+    </div>
+
+    <button type="button" class="btn btn-outline-danger btn-sm" @onclick="OnRemove" title="删除此搜索行">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<CdSearchField> Fields { get; set; } = Array.Empty<CdSearchField>();
+    [Parameter] public CdSearchCondition Condition { get; set; } = default!;
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    private string fieldName = "";
+
+    private IReadOnlyList<CdSearchOperator> Operators
+        => CdSearchOperators.For(Condition.Field.Type);
+
+    private CdDateRange Range => Condition.Range ??= new CdDateRange();
+
+    private DateOnly? SingleDate
+    {
+        get => DateOnly.TryParse(Condition.Value, out var d) ? d : null;
+        set => Condition.Value = value.HasValue ? value.Value.ToString("yyyy-MM-dd") : null;
+    }
+
+    private DateOnly? RangeStart
+    {
+        get => DateOnly.TryParse(Range.Start, out var d) ? d : null;
+        set => Range.Start = value.HasValue ? value.Value.ToString("yyyy-MM-dd") : null;
+    }
+
+    private DateOnly? RangeEnd
+    {
+        get => DateOnly.TryParse(Range.End, out var d) ? d : null;
+        set => Range.End = value.HasValue ? value.Value.ToString("yyyy-MM-dd") : null;
+    }
+
+    protected override void OnInitialized()
+    {
+        fieldName = Condition.Field.Field;
+    }
+
+    private async Task OnFieldChanged()
+    {
+        var field = Fields.FirstOrDefault(f => f.Field == fieldName);
+        if (field is null)
+        {
+            return;
+        }
+        Condition.Field = field;
+        Condition.Operator = CdSearchOperators.For(field.Type).FirstOrDefault();
+        Condition.Value = null;
+        Condition.Range = null;
+        await Task.CompletedTask;
+    }
+
+    private async Task OnOperatorChanged()
+    {
+        Condition.Value = null;
+        Condition.Range = null;
+        await Task.CompletedTask;
+    }
+}
