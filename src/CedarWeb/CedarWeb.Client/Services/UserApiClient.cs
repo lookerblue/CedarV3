@@ -37,6 +37,12 @@ public sealed class UserApiClient(HttpClient http)
             ?? new PagedResult<UserListItemDto>();
     }
 
+    public async Task AddDemoUsersAsync(CancellationToken ct = default)
+    {
+        using var response = await http.PostAsync("api/users/test-data", null, ct);
+        await EnsureSuccessAsync(response, ct);
+    }
+
     public async Task<UserDetailsDto> GetUserAsync(string id, CancellationToken ct = default)
     {
         using var response = await http.GetAsync($"api/users/{Uri.EscapeDataString(id)}", ct);

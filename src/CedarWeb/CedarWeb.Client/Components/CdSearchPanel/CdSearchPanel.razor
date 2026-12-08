@@ -1,14 +1,14 @@
-@using CedarWeb.Client.Components.CdSearch
+@using CedarWeb.Client.Components.CdSearchPanel
 
-<div class="card cd-search-panel">
-    <div class="card-body">
+<div class="cd-search-panel">
+    <div class="cd-search-panel-body">
         @foreach (var condition in _conditions)
         {
             <CdSearchRow Fields="Fields" Condition="condition" OnRemove="() => Remove(condition)" />
         }
     </div>
 
-    <div class="card-footer d-flex gap-2 border-top-0 pt-0 bg-white">
+    <div class="cd-search-panel-footer">
         <button type="button" class="btn btn-outline-light btn-sm" @onclick="Add">
             <i class="bi bi-plus-lg" aria-hidden="true"></i>
             添加
@@ -48,7 +48,7 @@
         _conditions.Add(new CdSearchCondition
         {
             Field = field,
-            Operator = CdSearchOperators.For(field.Type).FirstOrDefault(),
+            Operator = CdSearchOperators.Default(field.Type),
         });
     }
 

@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using System.Text.Json;
-using CedarWeb.Client.Components.CdSearch;
+using CedarWeb.Client.Components.CdSearchPanel;
 using CedarWeb.Client.Models;
 using CedarWeb.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +13,7 @@ namespace CedarWeb.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = IdentitySeeder.AdministratorRole)]
-public sealed class UsersController(UserManager<ApplicationUser> userManager) : ControllerBase
+public sealed class UsersController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetUsers(
@@ -204,6 +204,52 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager) : 
         }
 
         return NoContent();
+    }
+
+    [HttpPost("test-data")]
+    public async Task<IActionResult> AddTestData()
+    {
+        const int count = 200;
+        var batch = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+        var created = 0;
+
+        if (!await roleManager.RoleExistsAsync(IdentitySeeder.UserRole))
+        {
+            await roleManager.CreateAsync(new IdentityRole(IdentitySeeder.UserRole));
+        }
+
+        var random = new Random();
+        for (var i = 1; i <= count; i++)
+        {
+            var email = $"demo{batch}_{i:D3}@example.com";
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = random.Next(4) != 0,
+                PhoneNumber = $"138{random.Next(0, 100000000):D8}",
+            };
+
+            var result = await userManager.CreateAsync(user);
+            if (!result.Succeeded)
+            {
+                continue;
+            }
+
+            if (i % 100 == 0)
+            {
+                await userManager.AddToRoleAsync(user, IdentitySeeder.AdministratorRole);
+                await userManager.AddToRoleAsync(user, IdentitySeeder.UserRole);
+            }
+            else if (i % 50 == 0)
+            {
+                await userManager.AddToRoleAsync(user, IdentitySeeder.UserRole);
+            }
+
+            created++;
+        }
+
+        return Ok(new { createdCount = created });
     }
 
     private static readonly JsonSerializerOptions FilterJsonOptions = new(JsonSerializerDefaults.Web);

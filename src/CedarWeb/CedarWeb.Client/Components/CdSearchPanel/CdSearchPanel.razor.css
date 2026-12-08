@@ -1,0 +1,18 @@
+.cd-search-panel {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: #fff;
+    overflow: hidden;
+}
+
+.cd-search-panel-body {
+    padding: 0.75rem;
+    background-color: var(--bs-light);
+}
+
+.cd-search-panel-footer {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0 0.75rem 0.75rem;
+    background-color: var(--bs-light);
+}

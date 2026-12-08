@@ -1,4 +1,4 @@
-@using CedarWeb.Client.Components.CdSearch
+@using CedarWeb.Client.Components.CdSearchPanel
 
 <div class="cd-search-row">
     <select class="form-select form-select-sm cd-search-field" @bind="fieldName" @bind:after="OnFieldChanged">
@@ -8,7 +8,7 @@
         }
     </select>
 
-    <select class="form-select form-select-sm cd-search-op" @bind="Condition.Operator" @bind:after="OnOperatorChanged">
+    <select class="form-select form-select-sm cd-search-op" @bind="Condition.Operator">
         @foreach (var op in Operators)
         {
             <option value="@op">@CdSearchOperators.Label(op)</option>
@@ -101,14 +101,7 @@
             return;
         }
         Condition.Field = field;
-        Condition.Operator = CdSearchOperators.For(field.Type).FirstOrDefault();
-        Condition.Value = null;
-        Condition.Range = null;
-        await Task.CompletedTask;
-    }
-
-    private async Task OnOperatorChanged()
-    {
+        Condition.Operator = CdSearchOperators.Default(field.Type);
         Condition.Value = null;
         Condition.Range = null;
         await Task.CompletedTask;

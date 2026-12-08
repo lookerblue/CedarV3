@@ -1,4 +1,4 @@
-namespace CedarWeb.Client.Components.CdSearch;
+namespace CedarWeb.Client.Components.CdSearchPanel;
 
 public enum CdSearchFieldType
 {
@@ -79,6 +79,9 @@ public static class CdSearchOperators
         CdSearchFieldType.Enum => new[] { CdSearchOperator.Eq, CdSearchOperator.NotEq, CdSearchOperator.IsNull },
         _ => Array.Empty<CdSearchOperator>(),
     };
+
+    public static CdSearchOperator Default(CdSearchFieldType type)
+        => type == CdSearchFieldType.String ? CdSearchOperator.Contains : For(type).FirstOrDefault();
 
     public static string Label(CdSearchOperator op) => op switch
     {
