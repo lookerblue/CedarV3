@@ -58,13 +58,14 @@ small {
     padding-top: 0;
 }
 
+/*  */
 .btn-light {
     /*--bs-btn-border-color: #ebeef1;*/
     --bs-btn-hover-bg: #e5ecf2;
     --bs-btn-hover-border-color: #bacbde
 }
 
-
+/*  */
 .btn-outline-light {
     color: #373737;
     /* 正常态 */
@@ -105,6 +106,12 @@ small {
     --bs-btn-disabled-border-color: #c4c4c4;
 }
 
+/*  */
+.page-link {
+    border-radius: 0.5rem;
+    margin: 0.5rem;
+    min-width: 2.25rem;
+}
 
 /* ----- */
 a, .btn-link {
