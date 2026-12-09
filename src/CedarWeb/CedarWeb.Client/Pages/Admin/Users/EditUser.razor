@@ -67,7 +67,7 @@ else if (model is not null)
         <div class="card-body">
             <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
                 <DataAnnotationsValidator />
-                <h6>重置密码</h6>
+                <h6 class="card-title">重置密码</h6>
             
                 @if (passwordError is not null)
                 {

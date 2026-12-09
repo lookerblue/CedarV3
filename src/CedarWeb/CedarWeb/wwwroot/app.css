@@ -30,6 +30,10 @@ small {
     font-size: var(--cd-font-size-sm);
 }
 
+.form-label.small {
+    margin-bottom: 0.25rem;
+}
+
 /* 定义一个比 btn-sm 更小的按钮 */
 .btn-xs {
     --bs-btn-padding-y: 0.08rem;
