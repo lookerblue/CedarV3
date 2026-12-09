@@ -38,6 +38,22 @@ small {
     --bs-btn-border-radius: var(--bs-border-radius-sm);
 }
 
+/* cd-card：覆盖 bootstrap card，视觉与 cd-search-panel 一致 */
+.cd-card {
+    --bs-card-border-color: var(--bs-border-color);
+    --bs-card-cap-bg: var(--bs-light);
+    overflow: hidden;
+}
+
+.cd-card > .card-body {
+    background-color: var(--bs-light);
+}
+
+.cd-card > .card-footer {
+    border-top: 0;
+    padding-top: 0;
+}
+
 .btn-light {
     /*--bs-btn-border-color: #ebeef1;*/
     --bs-btn-hover-bg: #e5ecf2;

@@ -18,66 +18,79 @@ else if (loadError is not null)
 }
 else if (model is not null)
 {
-    <EditForm Model="model" OnValidSubmit="SaveAsync">
-        <DataAnnotationsValidator />
-        @if (saveError is not null)
-        {
-            <div class="alert alert-danger">@saveError</div>
-        }
-        <div class="row">
-            <div class="col-md-6">
-                <div class="mb-3">
-                    <label class="form-label small">用户名</label>
-                    <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => model.UserName" class="text-danger" />
+    
+    <div class="card cd-card mb-3">
+        <div class="card-body">
+            <EditForm Model="model" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                @if (saveError is not null)
+                {
+                    <div class="alert alert-danger">@saveError</div>
+                }
+                <h6 class="card-title">
+                    基本
+                </h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label small">用户名</label>
+                            <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => model.UserName" class="text-danger" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">邮箱</label>
+                            <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => model.Email" class="text-danger" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">手机号</label>
+                            <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+                        </div>
+                        <div class="form-check mb-3">
+                            <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
+                            <label class="form-check-label small" for="emailConfirmed">邮箱已确认</label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
+                            <label class="form-check-label small" for="lockoutEnabled">启用锁定</label>
+                        </div>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small">邮箱</label>
-                    <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => model.Email" class="text-danger" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label small">手机号</label>
-                    <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
-                </div>
-                <div class="form-check mb-3">
-                    <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
-                    <label class="form-check-label small" for="emailConfirmed">邮箱已确认</label>
-                </div>
-                <div class="form-check mb-3">
-                    <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
-                    <label class="form-check-label small" for="lockoutEnabled">启用锁定</label>
-                </div>
-            </div>
+                <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">保存</button>
+                <a class="btn btn-outline-light btn-sm" href="Admin/Users">返回列表</a>
+            </EditForm>
         </div>
-        <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">保存</button>
-        <a class="btn btn-outline-secondary btn-sm" href="Admin/Users">返回列表</a>
-    </EditForm>
-
-    <hr />
-    <h5>重置密码</h5>
-    <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
-        <DataAnnotationsValidator />
-        @if (passwordError is not null)
-        {
-            <div class="alert alert-danger">@passwordError</div>
-        }
-        @if (passwordOk is not null)
-        {
-            <div class="alert alert-success">@passwordOk</div>
-        }
-        <div class="row">
-            <div class="col-md-6">
-                <div class="mb-3">
-                    <label class="form-label small">新密码</label>
-                    <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => passwordModel.NewPassword" class="text-danger" />
+    </div>
+    
+    <div class="card cd-card">
+        <div class="card-body">
+            <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
+                <DataAnnotationsValidator />
+                <h6>重置密码</h6>
+            
+                @if (passwordError is not null)
+                {
+                    <div class="alert alert-danger">@passwordError</div>
+                }
+                @if (passwordOk is not null)
+                {
+                    <div class="alert alert-success">@passwordOk</div>
+                }
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label small">新密码</label>
+                            <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => passwordModel.NewPassword" class="text-danger" />
+                        </div>
+                    </div>
                 </div>
-            </div>
+                <button type="submit" class="btn btn-warning btn-sm" disabled="@resetting">重置密码</button>
+            </EditForm>
         </div>
-        <button type="submit" class="btn btn-warning btn-sm" disabled="@resetting">重置密码</button>
-    </EditForm>
+    </div>
+    
 }
 
 @code {
