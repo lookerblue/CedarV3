@@ -4,7 +4,8 @@
     <div class="cd-search-panel-body">
         @foreach (var condition in _conditions)
         {
-            <CdSearchRow Fields="Fields" Condition="condition" OnRemove="() => Remove(condition)" />
+            var current = condition;
+            <CdSearchRow @key="current" Fields="Fields" Condition="current" OnRemove="() => Remove(current)" />
         }
     </div>
 

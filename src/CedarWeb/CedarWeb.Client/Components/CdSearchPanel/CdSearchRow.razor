@@ -20,13 +20,13 @@
         {
             case CdSearchFieldType.String:
             case CdSearchFieldType.Guid:
-                <input class="form-control form-control-sm" @bind="Condition.Value" placeholder="值" />
+                <input class="form-control form-control-sm" @bind="Condition.Value" placeholder="" />
                 break;
             case CdSearchFieldType.Int:
-                <input type="number" class="form-control form-control-sm" @bind="Condition.Value" placeholder="值" />
+                <input type="number" class="form-control form-control-sm" @bind="Condition.Value" placeholder="" />
                 break;
             case CdSearchFieldType.Decimal:
-                <input type="number" step="any" class="form-control form-control-sm" @bind="Condition.Value" placeholder="值" />
+                <input type="number" step="any" class="form-control form-control-sm" @bind="Condition.Value" placeholder="" />
                 break;
             case CdSearchFieldType.Enum:
                 <select class="form-select form-select-sm" @bind="Condition.Value">
