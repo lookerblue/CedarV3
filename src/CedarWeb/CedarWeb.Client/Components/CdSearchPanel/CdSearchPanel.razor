@@ -7,9 +7,6 @@
             var current = condition;
             <CdSearchRow @key="current" Fields="Fields" Condition="current" OnRemove="() => Remove(current)" />
         }
-    </div>
-
-    <div class="cd-search-panel-footer">
         <button type="button" class="btn btn-outline-light btn-sm" @onclick="Add">
             <i class="bi bi-plus-lg" aria-hidden="true"></i>
             添加
@@ -23,6 +20,10 @@
             重置
         </button>
     </div>
+
+    @* <div class="cd-search-panel-footer">
+        
+    </div> *@
 </div>
 
 @code {
