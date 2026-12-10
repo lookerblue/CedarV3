@@ -127,7 +127,7 @@
             items.Add(PageItem.PageOf(1));
             if (left > 2)
             {
-                items.Add(PageItem.EllipsisOf(Math.Max(1, left - middleCount)));
+                items.Add(PageItem.EllipsisOf(Math.Max(1, left - 1 - middleCount / 2)));
             }
             for (var p = left; p <= right; p++)
             {
@@ -135,7 +135,7 @@
             }
             if (right < t - 1)
             {
-                items.Add(PageItem.EllipsisOf(Math.Min(t, right + middleCount)));
+                items.Add(PageItem.EllipsisOf(Math.Min(t, right + 1 + middleCount / 2)));
             }
             items.Add(PageItem.PageOf(t));
             return items;
