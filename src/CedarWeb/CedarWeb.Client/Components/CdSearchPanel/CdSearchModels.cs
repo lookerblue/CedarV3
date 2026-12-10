@@ -5,6 +5,7 @@ public enum CdSearchFieldType
     String,
     Int,
     Bool,
+    NullableBool,
     DateTime,
     Decimal,
     Guid,
@@ -73,7 +74,8 @@ public static class CdSearchOperators
         {
             CdSearchOperator.Gt, CdSearchOperator.Lt, CdSearchOperator.Eq, CdSearchOperator.Gte, CdSearchOperator.Lte,
         },
-        CdSearchFieldType.Bool => new[] { CdSearchOperator.IsTrue, CdSearchOperator.IsFalse, CdSearchOperator.IsNull },
+        CdSearchFieldType.Bool => new[] { CdSearchOperator.IsTrue, CdSearchOperator.IsFalse },
+        CdSearchFieldType.NullableBool => new[] { CdSearchOperator.IsTrue, CdSearchOperator.IsFalse, CdSearchOperator.IsNull },
         CdSearchFieldType.DateTime => new[] { CdSearchOperator.Between, CdSearchOperator.Before, CdSearchOperator.After },
         CdSearchFieldType.Guid => new[] { CdSearchOperator.Eq, CdSearchOperator.NotEq },
         CdSearchFieldType.Enum => new[] { CdSearchOperator.Eq, CdSearchOperator.NotEq, CdSearchOperator.IsNull },

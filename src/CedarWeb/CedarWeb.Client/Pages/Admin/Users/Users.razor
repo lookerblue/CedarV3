@@ -114,6 +114,9 @@
                         }
                     </CellTemplate>
                 </CdDataGridColumn>
+                <CdDataGridColumn TItem="UserListItemDto" Title="锁定结束时间" SortBy="u => u.LockoutEnd">
+                    <CellTemplate>@context.LockoutEnd</CellTemplate>
+                </CdDataGridColumn>
                 <CdDataGridColumn TItem="UserListItemDto" Title="状态">
                     <CellTemplate>@StatusText(context)</CellTemplate>
                 </CdDataGridColumn>
