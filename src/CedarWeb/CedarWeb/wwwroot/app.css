@@ -106,10 +106,14 @@ small {
     --bs-btn-disabled-border-color: #c4c4c4;
 }
 
-/*  */
+/* 覆盖 bootstrap pagination */
+
+.pagination-sm{
+    gap: 0.5rem;
+}
+
 .page-link {
     border-radius: 0.5rem;
-    margin: 0.5rem;
     min-width: 2.25rem;
 }
 
@@ -118,12 +122,6 @@ a, .btn-link {
     color: #006bb7;
 }
 
-/*.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
-}
-*/
 h1:focus {
     outline: none;
 }
