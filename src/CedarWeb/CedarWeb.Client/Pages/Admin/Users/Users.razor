@@ -72,10 +72,10 @@
                         SelectedItemsChanged="OnSelectedItemsChanged"
                         RowHover="false"
                         Small="true">
-                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center">
+                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
                     <CellTemplate>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a> *@
-                        <a class="btn btn-outline-light btn-xs" href="@($"Admin/Users/{context.Id}/Edit")">
+                        <a class="btn btn-outline-light btn-xs px-3" href="@($"Admin/Users/{context.Id}/Edit")">
                             <i class="bi bi-pencil"></i>
                         </a>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">

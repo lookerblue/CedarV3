@@ -53,6 +53,12 @@
     font-size: 1rem;
 }
 
+/* Cell padding (override Bootstrap table .5rem .5rem). */
+.cd-grid-table th,
+.cd-grid-table td {
+    padding: 0.5rem 0.75rem;
+}
+
 .cd-grid-table.cd-grid-table--small {
     font-size: var(--cd-font-size-sm);
 }

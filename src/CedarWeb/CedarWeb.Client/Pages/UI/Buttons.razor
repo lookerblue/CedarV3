@@ -1,99 +1,70 @@
-﻿@page "/UI/Buttons"
+@page "/UI/Buttons"
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 
-<h4>Buttons</h4>
+<h5>按钮</h5>
 
-<h5>Buttons</h5>
-
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-primary ">搜索</button>
-    <button type="button" class="btn btn-secondary ">搜索</button>
-    <button type="button" class="btn btn-success ">搜索</button>
-    <button type="button" class="btn btn-danger ">搜索</button>
-    <button type="button" class="btn btn-warning ">搜索</button>
-    <button type="button" class="btn btn-info ">搜索</button>
-    <button type="button" class="btn btn-light ">搜索</button>
-    <button type="button" class="btn btn-dark ">搜索</button>
-</div>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-primary btn-sm">搜索</button>
-    <button type="button" class="btn btn-secondary btn-sm">搜索</button>
-    <button type="button" class="btn btn-success btn-sm">搜索</button>
-    <button type="button" class="btn btn-danger btn-sm">搜索</button>
-    <button type="button" class="btn btn-warning btn-sm">搜索</button>
-    <button type="button" class="btn btn-info btn-sm">搜索</button>
-    <button type="button" class="btn btn-light btn-sm">搜索</button>
-    <button type="button" class="btn btn-dark btn-sm">搜索</button>
-</div>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-primary " disabled>搜索</button>
-    <button type="button" class="btn btn-secondary " disabled>搜索</button>
-    <button type="button" class="btn btn-success " disabled>搜索</button>
-    <button type="button" class="btn btn-danger " disabled>搜索</button>
-    <button type="button" class="btn btn-warning " disabled>搜索</button>
-    <button type="button" class="btn btn-info " disabled>搜索</button>
-    <button type="button" class="btn btn-light " disabled>搜索</button>
-    <button type="button" class="btn btn-dark " disabled>搜索</button>
-</div>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-primary btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-secondary btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-success btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-danger btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-warning btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-info btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-light btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-dark btn-sm" disabled>搜索</button>
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">按钮尺寸</h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-primary btn-lg">大按钮</button>
+            <button type="button" class="btn btn-primary">默认按钮</button>
+            <button type="button" class="btn btn-primary btn-sm">小按钮</button>
+            <button type="button" class="btn btn-primary btn-xs">超小按钮</button>
+        </div>
+    </div>
 </div>
 
-<h5>Outline buttons</h5>
-
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-outline-primary ">搜索</button>
-    <button type="button" class="btn btn-outline-secondary ">搜索</button>
-    <button type="button" class="btn btn-outline-success ">搜索</button>
-    <button type="button" class="btn btn-outline-danger ">搜索</button>
-    <button type="button" class="btn btn-outline-warning ">搜索</button>
-    <button type="button" class="btn btn-outline-info ">搜索</button>
-    <button type="button" class="btn btn-outline-light ">搜索</button>
-    <button type="button" class="btn btn-outline-dark ">搜索</button>
-</div>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-outline-primary btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-secondary btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-success btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-danger btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-warning btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-info btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-light btn-sm">搜索</button>
-    <button type="button" class="btn btn-outline-dark btn-sm">搜索</button>
-</div>
-
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-outline-primary " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-secondary " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-success " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-danger " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-warning " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-info " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-light " disabled>搜索</button>
-    <button type="button" class="btn btn-outline-dark " disabled>搜索</button>
-</div>
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-    <button type="button" class="btn btn-outline-primary btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-secondary btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-success btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-danger btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-warning btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-info btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-light btn-sm" disabled>搜索</button>
-    <button type="button" class="btn btn-outline-dark btn-sm" disabled>搜索</button>
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">实心按钮</h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <button type="button" class="btn btn-primary btn-sm">Primary</button>
+            <button type="button" class="btn btn-secondary btn-sm">Secondary</button>
+            <button type="button" class="btn btn-success btn-sm">Success</button>
+            <button type="button" class="btn btn-danger btn-sm">Danger</button>
+            <button type="button" class="btn btn-warning btn-sm">Warning</button>
+            <button type="button" class="btn btn-info btn-sm">Info</button>
+            <button type="button" class="btn btn-light btn-sm">Light</button>
+            <button type="button" class="btn btn-dark btn-sm">Dark</button>
+        </div>
+        <h6 class="card-title">实心按钮 · 禁用</h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-primary btn-sm" disabled>Primary</button>
+            <button type="button" class="btn btn-secondary btn-sm" disabled>Secondary</button>
+            <button type="button" class="btn btn-success btn-sm" disabled>Success</button>
+            <button type="button" class="btn btn-danger btn-sm" disabled>Danger</button>
+            <button type="button" class="btn btn-warning btn-sm" disabled>Warning</button>
+            <button type="button" class="btn btn-info btn-sm" disabled>Info</button>
+            <button type="button" class="btn btn-light btn-sm" disabled>Light</button>
+            <button type="button" class="btn btn-dark btn-sm" disabled>Dark</button>
+        </div>
+    </div>
 </div>
 
-<button type="button" class="btn btn-secondary" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Tooltip on top">
-    Tooltip on top
-</button>
-
-@code {
-
-}
+<div class="card cd-card">
+    <div class="card-body">
+        <h6 class="card-title">轮廓按钮</h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <button type="button" class="btn btn-outline-primary btn-sm">Primary</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm">Secondary</button>
+            <button type="button" class="btn btn-outline-success btn-sm">Success</button>
+            <button type="button" class="btn btn-outline-danger btn-sm">Danger</button>
+            <button type="button" class="btn btn-outline-warning btn-sm">Warning</button>
+            <button type="button" class="btn btn-outline-info btn-sm">Info</button>
+            <button type="button" class="btn btn-outline-light btn-sm">Light</button>
+            <button type="button" class="btn btn-outline-dark btn-sm">Dark</button>
+        </div>
+        <h6 class="card-title">轮廓按钮 · 禁用</h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-outline-primary btn-sm" disabled>Primary</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" disabled>Secondary</button>
+            <button type="button" class="btn btn-outline-success btn-sm" disabled>Success</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" disabled>Danger</button>
+            <button type="button" class="btn btn-outline-warning btn-sm" disabled>Warning</button>
+            <button type="button" class="btn btn-outline-info btn-sm" disabled>Info</button>
+            <button type="button" class="btn btn-outline-light btn-sm" disabled>Light</button>
+            <button type="button" class="btn btn-outline-dark btn-sm" disabled>Dark</button>
+        </div>
+    </div>
+</div>

@@ -156,7 +156,7 @@ else
     }
 
     private static string ColumnStyle(CdDataGridColumn<TItem> col)
-        => string.IsNullOrEmpty(col.Width) ? "" : $"width: {col.Width};";
+        => string.IsNullOrEmpty(col.Width) ? "" : $"width: {col.Width}; min-width: {col.Width};";
 
     private static bool IsSortable(CdDataGridColumn<TItem> col)
         => col.SortBy is not null;
