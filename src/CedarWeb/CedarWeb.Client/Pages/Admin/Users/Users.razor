@@ -2,12 +2,13 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 
 @inject UserApiClient Api
+@inject IJSRuntime JS
 
 <PageTitle>用户管理</PageTitle>
 
 <div class="cd-admin-users">
 
-    <h5>用户管理</h5>
+    <h5 class="mb-3">用户管理</h5>
 
     <div class="cd-admin-users-toolbar mb-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -35,7 +36,7 @@
                 </ul>
             </div>
 
-            <a class="btn btn-outline-light btn-sm" href="Admin/Users/Create">
+            <a class="btn btn-outline-light btn-sm ms-3" href="#">
                 <i class="bi bi-trash3 text-danger"></i>
             </a>
 
@@ -50,6 +51,7 @@
                 </button>
                 <ul class="dropdown-menu">
                     <li><button type="button" class="dropdown-item" @onclick="AddDemoDataAsync" disabled="@addingDemo">添加数据（200）</button></li>
+                    <li><button type="button" class="dropdown-item" @onclick="ShowWarning">弹出消息</button></li>
                 </ul>
             </div>
             
@@ -285,6 +287,11 @@
         {
             addingDemo = false;
         }
+    }
+
+    private async Task ShowWarning()
+    {
+        await JS.InvokeVoidAsync("alert", "这是一个警告消息");
     }
 
     private void OnSelectedItemsChanged(IReadOnlyList<UserListItemDto> items)

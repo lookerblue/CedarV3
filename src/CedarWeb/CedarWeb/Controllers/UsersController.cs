@@ -13,8 +13,14 @@ namespace CedarWeb.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = IdentitySeeder.AdministratorRole)]
-public sealed class UsersController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager) : ControllerBase
+public sealed class UsersController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, ApplicationDbContext db) : ControllerBase
 {
+    /// <summary>分页查询用户列表，支持结构化过滤与排序。</summary>
+    /// <param name="filters">过滤条件 JSON（CdSearchFilterDto 数组）。</param>
+    /// <param name="page">页码（从 1 开始）。</param>
+    /// <param name="pageSize">每页条数。</param>
+    /// <param name="sortBy">排序字段名。</param>
+    /// <param name="sortDesc">是否降序。</param>
     [HttpGet]
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetUsers(
         [FromQuery] string? filters,
@@ -65,6 +71,8 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         });
     }
 
+    /// <summary>根据 ID 获取单个用户。</summary>
+    /// <param name="id">用户 ID。</param>
     [HttpGet("{id}")]
     public async Task<ActionResult<UserDetailsDto>> GetUser(string id)
     {
@@ -72,6 +80,8 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return user is null ? NotFound() : Ok(await ToDto(user));
     }
 
+    /// <summary>新建用户。</summary>
+    /// <param name="request">新建用户请求。</param>
     [HttpPost]
     public async Task<ActionResult<UserDetailsDto>> Create(CreateUserRequest request)
     {
@@ -102,6 +112,9 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return CreatedAtAction(nameof(GetUser), new { id = user.Id }, await ToDto(user));
     }
 
+    /// <summary>更新用户基本信息。</summary>
+    /// <param name="id">用户 ID。</param>
+    /// <param name="request">更新请求。</param>
     [HttpPut("{id}")]
     public async Task<ActionResult<UserDetailsDto>> Update(string id, UpdateUserRequest request)
     {
@@ -150,6 +163,9 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return Ok(await ToDto(user));
     }
 
+    /// <summary>重置用户密码。</summary>
+    /// <param name="id">用户 ID。</param>
+    /// <param name="request">包含新密码的请求。</param>
     [HttpPost("{id}/password")]
     public async Task<IActionResult> ResetPassword(string id, ResetPasswordRequest request)
     {
@@ -174,6 +190,8 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return NoContent();
     }
 
+    /// <summary>删除用户（禁止删除当前登录账户与最后一个管理员）。</summary>
+    /// <param name="id">用户 ID。</param>
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)
     {
@@ -206,6 +224,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return NoContent();
     }
 
+    /// <summary>生成 200 条测试用户数据（供用户管理页测试使用）。</summary>
     [HttpPost("test-data")]
     public async Task<IActionResult> AddTestData()
     {
@@ -252,8 +271,90 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return Ok(new { createdCount = created });
     }
 
+    /// <summary>批量删除用户（事务保证原子性，全部成功或全部回滚）。</summary>
+    /// <param name="ids">要删除的用户 ID 集合。</param>
+    [HttpPost("batch-delete")]
+    public async Task<IActionResult> BatchDelete([FromBody] List<string> ids)
+    {
+        var targetIds = ids
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct()
+            .ToList();
+
+        if (targetIds.Count == 0)
+        {
+            return BadRequest(new ApiErrorResult { Message = "请选择要删除的用户" });
+        }
+
+        // 预校验：先收集全部错误，校验失败则一条都不删。
+        var currentUserId = userManager.GetUserId(User);
+        var allAdmins = await userManager.GetUsersInRoleAsync(IdentitySeeder.AdministratorRole);
+        var adminIds = allAdmins.Select(a => a.Id).ToHashSet();
+
+        var usersToDelete = new List<ApplicationUser>();
+        var errors = new List<string>();
+
+        foreach (var id in targetIds)
+        {
+            if (id == currentUserId)
+            {
+                errors.Add("不能删除当前登录的账户");
+                continue;
+            }
+
+            var user = await userManager.FindByIdAsync(id);
+            if (user is null)
+            {
+                errors.Add($"用户 {id} 不存在");
+                continue;
+            }
+
+            usersToDelete.Add(user);
+        }
+
+        // 最后一个管理员规则：不能删光所有管理员。
+        var adminsToDelete = usersToDelete.Count(u => adminIds.Contains(u.Id));
+        if (adminsToDelete > 0 && adminsToDelete >= allAdmins.Count)
+        {
+            errors.Add("不能删除最后一个管理员");
+        }
+
+        if (errors.Count > 0)
+        {
+            return BadRequest(new ApiErrorResult { Message = string.Join("；", errors) });
+        }
+
+        // 事务内逐条删除，任一失败整体回滚。
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        try
+        {
+            foreach (var user in usersToDelete)
+            {
+                var result = await userManager.DeleteAsync(user);
+                if (!result.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return BadRequest(new ApiErrorResult
+                    {
+                        Message = "批量删除失败：" + string.Join("；", result.Errors.Select(e => e.Description)),
+                    });
+                }
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        return Ok(new { deletedCount = usersToDelete.Count });
+    }
+
     private static readonly JsonSerializerOptions FilterJsonOptions = new(JsonSerializerDefaults.Web);
 
+    /// <summary>把 filters JSON 反序列化为过滤条件并逐条应用到查询。</summary>
     private static IQueryable<ApplicationUser> ApplyFilters(IQueryable<ApplicationUser> query, string? filters)
     {
         if (string.IsNullOrWhiteSpace(filters))
@@ -283,6 +384,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return query;
     }
 
+    /// <summary>按字段名分发到对应类型的过滤逻辑。</summary>
     private static IQueryable<ApplicationUser> ApplyFilter(IQueryable<ApplicationUser> query, CdSearchFilterDto f)
     {
         var field = f.Field?.ToLowerInvariant() ?? "";
@@ -301,6 +403,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         };
     }
 
+    /// <summary>对字符串字段应用包含/等于/不等于等过滤。</summary>
     private static IQueryable<ApplicationUser> ApplyString(
         IQueryable<ApplicationUser> query,
         Expression<Func<ApplicationUser, string?>> selector,
@@ -332,6 +435,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return predicate is null ? query : query.Where(predicate);
     }
 
+    /// <summary>对布尔字段应用“是/否”过滤。</summary>
     private static IQueryable<ApplicationUser> ApplyBool(
         IQueryable<ApplicationUser> query,
         Expression<Func<ApplicationUser, bool>> selector,
@@ -350,6 +454,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return predicate is null ? query : query.Where(predicate);
     }
 
+    /// <summary>对锁定结束时间字段应用“早于/晚于/范围”过滤。</summary>
     private static IQueryable<ApplicationUser> ApplyDate(
         IQueryable<ApplicationUser> query,
         string op,
@@ -376,6 +481,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         return query;
     }
 
+    /// <summary>按字段名应用排序。</summary>
     private static IQueryable<ApplicationUser> ApplySort(IQueryable<ApplicationUser> query, string? sortBy, bool sortDesc)
         => sortBy?.ToLowerInvariant() switch
         {
@@ -387,6 +493,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
             _ => sortDesc ? query.OrderByDescending(u => u.UserName) : query.OrderBy(u => u.UserName),
         };
 
+    /// <summary>把用户实体转换为用户详情 DTO。</summary>
     private async Task<UserDetailsDto> ToDto(ApplicationUser user) => new()
     {
         Id = user.Id,
@@ -399,6 +506,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         TwoFactorEnabled = user.TwoFactorEnabled,
     };
 
+    /// <summary>把 IdentityResult 错误转换为 BadRequest 响应。</summary>
     private ActionResult IdentityError(IdentityResult result)
     {
         var errors = result.Errors
