@@ -1,0 +1,9 @@
+/* Bootstrap 的 .modal 默认 display:none，由 Modal JS 动态改为 display:block。
+   本组件走纯 CSS（无 JS 互操作），因此显式覆盖让 .modal.show 显示。 */
+.modal.show {
+    display: block;
+}
+
+.modal-header {
+    padding: 0.45rem 1rem;
+}

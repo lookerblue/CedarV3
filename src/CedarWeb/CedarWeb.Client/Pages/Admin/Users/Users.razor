@@ -75,9 +75,9 @@
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
                     <CellTemplate>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a> *@
-                        <a class="btn btn-outline-light btn-xs px-3" href="@($"Admin/Users/{context.Id}/Edit")">
+                        <button type="button" class="btn btn-outline-light btn-xs px-3" @onclick="() => editingUserId = context.Id">
                             <i class="bi bi-pencil"></i>
-                        </a>
+                        </button>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">
                             <i class="bi-x-lg"></i>
                         </a> *@
@@ -149,6 +149,13 @@
             ShowFirstLast="false"
             Small="true"/>
     </div>
+
+    @if (editingUserId is not null)
+    {
+        <CdModal Title="编辑用户" OnClose="CloseEdit" Size="CdModalSize.Large">
+            <UserEditDialog Id="@(editingUserId!)" OnClosed="CloseEdit" />
+        </CdModal>
+    }
 </div>
 
 @code {
@@ -162,6 +169,7 @@
     private bool loading = false;
     private string? error;
     private bool addingDemo;
+    private string? editingUserId;
     private IReadOnlyList<UserListItemDto> selectedItems = Array.Empty<UserListItemDto>();
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
@@ -287,6 +295,12 @@
         {
             addingDemo = false;
         }
+    }
+
+    private async Task CloseEdit()
+    {
+        editingUserId = null;
+        await LoadAsync();
     }
 
     private async Task ShowWarning()

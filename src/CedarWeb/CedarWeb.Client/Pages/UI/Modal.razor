@@ -1,0 +1,128 @@
+@page "/UI/Modal"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@using CedarWeb.Client.Components.CdModal
+
+<PageTitle>模态窗体</PageTitle>
+
+<h5 class="mb-3">模态窗体</h5>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">遮罩行为（Backdrop）</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Static)">静态遮罩（点遮罩不关闭）</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Dismissible)">可关闭遮罩（点遮罩关闭）</button>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">尺寸（Size）</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Small)">Small（300px）</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Medium)">Medium（500px）</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Large)">Large（800px）</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.ExtraLarge)">ExtraLarge（1140px）</button>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">垂直居中（Centered）</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Centered)">垂直居中</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.NotCentered)">靠上显示</button>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">长内容滚动（Scrollable）</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.Scrollable)">长内容滚动（body 滚动）</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Open(DemoKind.NotScrollable)">不滚动（随内容增高）</button>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card">
+    <div class="card-body">
+        <h6 class="card-title">组合示例</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="() => Open(DemoKind.Combo)">Large + 居中 + 滚动 + 长内容</button>
+        </div>
+    </div>
+</div>
+
+@if (demo is not null)
+{
+    <CdModal Title="@demo.Title" OnClose="Close"
+             Backdrop="@demo.Backdrop" Centered="@demo.Centered"
+             Scrollable="@demo.Scrollable" Size="@demo.Size">
+        <p class="text-muted mb-3">@demo.Description</p>
+        @if (demo.Long)
+        {
+            @for (var i = 1; i <= 30; i++)
+            {
+                <p class="mb-2">这是第 @i 行示例内容，用于演示长内容滚动效果。</p>
+            }
+        }
+        else
+        {
+            <p>这里是模态窗体正文内容。</p>
+        }
+    </CdModal>
+}
+
+@code {
+    private Demo? demo;
+
+    private void Open(DemoKind kind)
+    {
+        demo = kind switch
+        {
+            DemoKind.Static => new Demo("静态遮罩", "点击遮罩区域不会关闭，只有点右上角关闭按钮才会关闭。", CdModalBackdrop.Static, true, true, CdModalSize.Medium, false),
+            DemoKind.Dismissible => new Demo("可关闭遮罩", "点击遮罩区域会关闭模态窗体。", CdModalBackdrop.Dismissible, true, true, CdModalSize.Medium, false),
+            DemoKind.Small => new Demo("Small", "宽度 300px。", CdModalBackdrop.Static, true, true, CdModalSize.Small, false),
+            DemoKind.Medium => new Demo("Medium", "宽度 500px（默认）。", CdModalBackdrop.Static, true, true, CdModalSize.Medium, false),
+            DemoKind.Large => new Demo("Large", "宽度 800px。", CdModalBackdrop.Static, true, true, CdModalSize.Large, false),
+            DemoKind.ExtraLarge => new Demo("ExtraLarge", "宽度 1140px。", CdModalBackdrop.Static, true, true, CdModalSize.ExtraLarge, false),
+            DemoKind.Centered => new Demo("垂直居中", "模态窗体垂直居中显示。", CdModalBackdrop.Static, true, true, CdModalSize.Medium, false),
+            DemoKind.NotCentered => new Demo("靠上显示", "模态窗体靠上显示（不垂直居中）。", CdModalBackdrop.Static, false, true, CdModalSize.Medium, false),
+            DemoKind.Scrollable => new Demo("长内容滚动", "内容很长时，body 滚动、header 固定。", CdModalBackdrop.Static, true, true, CdModalSize.Large, true),
+            DemoKind.NotScrollable => new Demo("不滚动", "模态窗体随内容增高，由页面整页滚动。", CdModalBackdrop.Static, true, false, CdModalSize.Large, true),
+            DemoKind.Combo => new Demo("组合示例", "Large 尺寸 + 垂直居中 + 长内容滚动。", CdModalBackdrop.Static, true, true, CdModalSize.Large, true),
+            _ => new Demo("模态窗体", "这里是模态窗体正文内容。", CdModalBackdrop.Static, true, true, CdModalSize.Medium, false),
+        };
+    }
+
+    private void Close() => demo = null;
+
+    private enum DemoKind
+    {
+        Static,
+        Dismissible,
+        Small,
+        Medium,
+        Large,
+        ExtraLarge,
+        Centered,
+        NotCentered,
+        Scrollable,
+        NotScrollable,
+        Combo,
+    }
+
+    private sealed record Demo(
+        string Title,
+        string Description,
+        CdModalBackdrop Backdrop,
+        bool Centered,
+        bool Scrollable,
+        CdModalSize Size,
+        bool Long);
+}
