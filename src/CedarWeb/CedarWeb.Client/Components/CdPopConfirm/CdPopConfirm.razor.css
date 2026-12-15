@@ -1,0 +1,76 @@
+.cd-popconfirm {
+    position: relative;
+    display: inline-block;
+}
+
+.cd-popconfirm-bubble {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 1065;
+    min-width: 10rem;
+    max-width: min(22rem, calc(100vw - 1rem));
+    padding: 0.75rem;
+    background-color: #fff;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    font-size: 0.875rem;
+    white-space: normal;
+}
+
+.cd-popconfirm-bubble::before {
+    content: "";
+    position: absolute;
+    top: -0.35rem;
+    left: var(--cd-popconfirm-arrow-left, 1rem);
+    width: 0.7rem;
+    height: 0.7rem;
+    background-color: #fff;
+    border-top: 1px solid var(--bs-border-color);
+    border-left: 1px solid var(--bs-border-color);
+    transform: translateX(-50%) rotate(45deg);
+    pointer-events: none;
+}
+
+.cd-popconfirm-bubble[data-placement="top"]::before {
+    top: auto;
+    bottom: -0.35rem;
+    border-top: 0;
+    border-left: 0;
+    border-right: 1px solid var(--bs-border-color);
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.cd-popconfirm-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.cd-popconfirm-icon {
+    font-size: 1.25rem;
+    line-height: 1.25;
+    flex: 0 0 auto;
+}
+
+.cd-popconfirm-text {
+    min-width: 0;
+}
+
+.cd-popconfirm-title {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.cd-popconfirm-message {
+    color: var(--bs-body-color);
+    line-height: 1.4;
+}
+
+.cd-popconfirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}

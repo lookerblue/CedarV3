@@ -1,0 +1,201 @@
+@page "/UI/PopConfirm"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@using CedarWeb.Client.Components.CdPopConfirm
+
+<PageTitle>确认框</PageTitle>
+
+<h5 class="mb-3">确认框</h5>
+
+@if (lastResult is not null)
+{
+    <div class="alert alert-info py-2">@lastResult</div>
+}
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">基本用法</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <CdPopConfirm TriggerClass="btn btn-primary btn-sm"
+                          Icon="bi bi-question-circle text-primary"
+                          Title="确认操作"
+                          Message="确定要执行此操作吗？"
+                          OnConfirm='() => SetResult("基本确认已执行")'>
+                <span>基础确认</span>
+            </CdPopConfirm>
+
+            <CdPopConfirm TriggerClass="btn btn-outline-light btn-sm"
+                          Message="没有图标和标题，只有提示文字。"
+                          OnConfirm='() => SetResult("无图标/标题确认已执行")'>
+                <span>无图标/标题</span>
+            </CdPopConfirm>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">自定义图标、文字与按钮样式</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <CdPopConfirm TriggerClass="btn btn-outline-light btn-sm"
+                          Icon="bi bi-exclamation-triangle text-warning"
+                          Title="删除用户"
+                          Message="删除后不可恢复，确定要继续吗？"
+                          ConfirmText="删除"
+                          CancelText="再想想"
+                          ConfirmButtonClass="btn btn-danger btn-sm"
+                          CancelButtonClass="btn btn-outline-secondary btn-sm"
+                          OnConfirm='() => SetResult("删除确认已执行")'>
+                <i class="bi bi-trash3 text-danger"></i>
+            </CdPopConfirm>
+
+            <CdPopConfirm TriggerClass="btn btn-outline-light btn-sm"
+                          Title="带取消回调"
+                          Message="取消时执行 OnCancel 回调。"
+                          OnConfirm='() => SetResult("确认已执行")'
+                          OnCancel='() => SetResult("已取消（OnCancel）")'>
+                <span>取消回调</span>
+            </CdPopConfirm>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">按钮显隐</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          Message="只显示确认按钮。"
+                          ShowCancel="false"
+                          OnConfirm='() => SetResult("仅确认已执行")'>
+                <span>仅确认按钮</span>
+            </CdPopConfirm>
+
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          Message="只显示取消按钮。"
+                          ShowConfirm="false"
+                          OnCancel='() => SetResult("仅取消按钮已关闭")'>
+                <span>仅取消按钮</span>
+            </CdPopConfirm>
+
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          Icon="bi bi-info-circle text-info"
+                          Message="两个按钮都不显示，可点击外部或按 Esc 关闭。"
+                          ShowConfirm="false"
+                          ShowCancel="false">
+                <span>不显示按钮</span>
+            </CdPopConfirm>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">异步确认</h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          Icon="bi bi-hourglass-split text-primary"
+                          Title="异步操作"
+                          Message="确认后模拟 1.5 秒异步操作，执行期间按钮禁用并显示 loading…"
+                          OnConfirm="RunAsync">
+                <span>执行异步操作</span>
+            </CdPopConfirm>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">气泡位置与禁用状态</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          Placement="CdPopConfirmPlacement.Bottom"
+                          Message="默认在按钮下方显示（空间不足时自动翻转）。">
+                <span>下方显示</span>
+            </CdPopConfirm>
+
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          Placement="CdPopConfirmPlacement.Top"
+                          Message="指定在按钮上方显示（空间不足时自动翻转）。">
+                <span>上方显示</span>
+            </CdPopConfirm>
+
+            <CdPopConfirm TriggerClass="btn btn-outline-primary btn-sm"
+                          TriggerDisabled="true"
+                          Message="触发按钮禁用时无法打开气泡。">
+                <span>禁用触发</span>
+            </CdPopConfirm>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card">
+    <div class="card-body">
+        <h6 class="card-title">表格行内使用</h6>
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>名称</th>
+                    <th class="text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    var current = row;
+                    <tr>
+                        <td>@current</td>
+                        <td class="text-end">
+                            <CdPopConfirm TriggerClass="btn btn-outline-light btn-sm"
+                                          Icon="bi bi-exclamation-triangle text-warning"
+                                          Title="删除确认"
+                                          Message="@RowConfirmMessage(current)"
+                                          ConfirmButtonClass="btn btn-danger btn-sm"
+                                          OnConfirm="() => ConfirmDeleteRow(current)">
+                                <i class="bi bi-trash3 text-danger"></i>
+                            </CdPopConfirm>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private string? lastResult;
+    private bool asyncRunning;
+    private readonly List<string> rows = new() { "用户 A", "用户 B", "用户 C" };
+
+    private static string RowConfirmMessage(string name) => $"确定要删除 {name} 吗？";
+
+    private void SetResult(string message)
+    {
+        lastResult = message;
+    }
+
+    private async Task RunAsync()
+    {
+        if (asyncRunning)
+        {
+            return;
+        }
+
+        asyncRunning = true;
+        lastResult = null;
+        try
+        {
+            await Task.Delay(1500);
+            lastResult = "异步操作已完成";
+        }
+        finally
+        {
+            asyncRunning = false;
+        }
+    }
+
+    private void ConfirmDeleteRow(string name)
+    {
+        lastResult = $"已删除 {name}";
+    }
+}
