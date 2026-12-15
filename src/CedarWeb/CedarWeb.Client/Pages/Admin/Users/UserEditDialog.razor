@@ -72,7 +72,7 @@ else if (model is not null)
         </div>
     </div>
 
-    <div class="card cd-card">
+    <div class="card cd-card mb-3">
         <div class="card-body">
             <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
                 <DataAnnotationsValidator />
@@ -98,6 +98,12 @@ else if (model is not null)
                 </div>
                 <button type="submit" class="btn btn-warning btn-sm" disabled="@resetting">重置密码</button>
             </EditForm>
+        </div>
+    </div>
+
+    <div class="card cd-card">
+        <div class="card-body">
+            <h6 class="card-title">删除</h6>
         </div>
     </div>
 }
