@@ -45,10 +45,23 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
             .Take(pageSize)
             .ToListAsync();
 
+        // 一次性查询当前页所有用户的角色，避免每个用户各查一次数据库（N+1）。
+        var userIds = users.Select(u => u.Id).ToList();
+        var rolePairs = await (
+            from ur in db.UserRoles.AsNoTracking()
+            join r in db.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            where userIds.Contains(ur.UserId)
+            select new { ur.UserId, r.Name }
+        ).ToListAsync();
+
+        var rolesMap = rolePairs
+            .GroupBy(x => x.UserId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Name ?? "").ToArray());
+
         var items = new List<UserListItemDto>(users.Count);
         foreach (var u in users)
         {
-            var roles = await userManager.GetRolesAsync(u);
+            rolesMap.TryGetValue(u.Id, out var roles);
             items.Add(new UserListItemDto
             {
                 Id = u.Id,
@@ -58,7 +71,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
                 EmailConfirmed = u.EmailConfirmed,
                 LockoutEnabled = u.LockoutEnabled,
                 LockoutEnd = u.LockoutEnd,
-                Roles = roles.ToArray(),
+                Roles = roles ?? Array.Empty<string>(),
             });
         }
 
