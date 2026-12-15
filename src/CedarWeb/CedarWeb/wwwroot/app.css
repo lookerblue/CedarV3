@@ -3,6 +3,11 @@ html, body {
     font-size: 14px;
 }
 
+/* Positioning context for floating validation bubbles. */
+.cd-field {
+    position: relative;
+}
+
 h1:focus {
     outline: none;
 }

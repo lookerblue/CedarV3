@@ -23,18 +23,24 @@ else if (model is not null)
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label class="form-label small">用户名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                            <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
-                            <ValidationMessage For="() => model.UserName" class="text-danger" />
+                            <div class="cd-field">
+                                <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
+                                <CdValidationMessage For="() => model.UserName" />
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small">邮箱 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                            <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
-                            <ValidationMessage For="() => model.Email" class="text-danger" />
+                            <div class="cd-field">
+                                <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
+                                <CdValidationMessage For="() => model.Email" />
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small">手机号</label>
-                            <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
-                            <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+                            <div class="cd-field">
+                                <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
+                                <CdValidationMessage For="() => model.PhoneNumber" />
+                            </div>
                         </div>
                         <div class="form-check mb-3">
                             <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
@@ -83,8 +89,10 @@ else if (model is not null)
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label class="form-label small">新密码 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                            <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control form-control-sm" />
-                            <ValidationMessage For="() => passwordModel.NewPassword" class="text-danger" />
+                            <div class="cd-field">
+                                <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control form-control-sm" />
+                                <CdValidationMessage For="() => passwordModel.NewPassword" />
+                            </div>
                         </div>
                     </div>
                 </div>

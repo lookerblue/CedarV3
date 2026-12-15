@@ -1,4 +1,5 @@
 @inject UserApiClient Api
+@using System.Security.Cryptography
 
 <div class="card cd-card">
     <div class="card-body">
@@ -13,23 +14,34 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label small">用户名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                        <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
-                        <ValidationMessage For="() => model.UserName" class="text-danger" />
+                        <div class="cd-field">
+                            <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
+                            <CdValidationMessage For="() => model.UserName" />
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">邮箱 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                        <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
-                        <ValidationMessage For="() => model.Email" class="text-danger" />
+                        <div class="cd-field">
+                            <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
+                            <CdValidationMessage For="() => model.Email" />
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">手机号</label>
-                        <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
-                        <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+                        <div class="cd-field">
+                            <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
+                            <CdValidationMessage For="() => model.PhoneNumber" />
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">初始密码 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                        <InputText type="password" @bind-Value="model.Password" class="form-control form-control-sm" />
-                        <ValidationMessage For="() => model.Password" class="text-danger" />
+                        <div class="d-flex gap-2 align-items-start">
+                            <div class="cd-field flex-grow-1">
+                                <InputText @bind-Value="model.Password" class="form-control form-control-sm" />
+                                <CdValidationMessage For="() => model.Password" />
+                            </div>
+                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="GeneratePassword">生成</button>
+                        </div>
                     </div>
                     <div class="form-check mb-3">
                         <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
@@ -64,6 +76,8 @@
 @code {
     [Parameter] public EventCallback OnClosed { get; set; }
 
+    [CascadingParameter] private EditContext? editContext { get; set; }
+
     private CreateUserRequest model = new();
     private IReadOnlyList<RoleItemDto> roles = Array.Empty<RoleItemDto>();
     private IReadOnlyList<RoleItemDto> selectedRoles = Array.Empty<RoleItemDto>();
@@ -90,6 +104,35 @@
     {
         selectedRoles = selected;
         StateHasChanged();
+    }
+
+    private void GeneratePassword()
+    {
+        const string lower = "abcdefghijkmnopqrstuvwxyz";
+        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        const string digits = "23456789";
+        const string special = "!@#$%&*";
+        const string all = lower + upper + digits + special;
+        const int length = 12;
+
+        var chars = new char[length];
+        chars[0] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
+        chars[1] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
+        chars[2] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
+        chars[3] = special[RandomNumberGenerator.GetInt32(special.Length)];
+        for (var i = 4; i < length; i++)
+        {
+            chars[i] = all[RandomNumberGenerator.GetInt32(all.Length)];
+        }
+
+        for (var i = length - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (chars[i], chars[j]) = (chars[j], chars[i]);
+        }
+
+        model.Password = new string(chars);
+        editContext?.NotifyFieldChanged(FieldIdentifier.Create(() => model.Password));
     }
 
     private async Task SaveAsync()

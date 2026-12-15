@@ -1,0 +1,69 @@
+@typeparam TValue
+@using System.Linq.Expressions
+@implements IDisposable
+
+@if (message is not null)
+{
+    <div class="cd-validation-bubble" role="alert">
+        @message
+    </div>
+}
+
+@code {
+    [CascadingParameter] private EditContext? CurrentEditContext { get; set; }
+    [Parameter] public Expression<Func<TValue>>? For { get; set; }
+
+    private EditContext? _previousEditContext;
+    private Expression<Func<TValue>>? _forExpression;
+    private FieldIdentifier _fieldIdentifier;
+    private string? message;
+
+    protected override void OnParametersSet()
+    {
+        if (CurrentEditContext is null)
+        {
+            throw new InvalidOperationException($"{nameof(CdValidationMessage)} requires a cascading parameter of type {nameof(EditContext)}.");
+        }
+
+        if (For is null)
+        {
+            throw new InvalidOperationException($"{nameof(CdValidationMessage)} requires a value for the '{nameof(For)}' parameter.");
+        }
+
+        if (CurrentEditContext != _previousEditContext || _forExpression != For)
+        {
+            if (_previousEditContext is not null)
+            {
+                _previousEditContext.OnValidationStateChanged -= OnValidationStateChanged;
+            }
+
+            CurrentEditContext.OnValidationStateChanged += OnValidationStateChanged;
+            _previousEditContext = CurrentEditContext;
+            _forExpression = For;
+        }
+
+        _fieldIdentifier = FieldIdentifier.Create(For);
+        UpdateMessage();
+    }
+
+    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
+    {
+        UpdateMessage();
+        StateHasChanged();
+    }
+
+    private void UpdateMessage()
+    {
+        message = CurrentEditContext?
+            .GetValidationMessages(_fieldIdentifier)
+            .FirstOrDefault();
+    }
+
+    public void Dispose()
+    {
+        if (_previousEditContext is not null)
+        {
+            _previousEditContext.OnValidationStateChanged -= OnValidationStateChanged;
+        }
+    }
+}
