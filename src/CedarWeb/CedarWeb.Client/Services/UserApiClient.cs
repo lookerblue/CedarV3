@@ -37,6 +37,14 @@ public sealed class UserApiClient(HttpClient http)
             ?? new PagedResult<UserListItemDto>();
     }
 
+    public async Task<IReadOnlyList<RoleItemDto>> GetRolesAsync(CancellationToken ct = default)
+    {
+        using var response = await http.GetAsync("api/users/roles", ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<List<RoleItemDto>>(JsonOptions, ct)
+            ?? new List<RoleItemDto>();
+    }
+
     public async Task AddDemoUsersAsync(CancellationToken ct = default)
     {
         using var response = await http.PostAsync("api/users/test-data", null, ct);
@@ -65,6 +73,12 @@ public sealed class UserApiClient(HttpClient http)
         await EnsureSuccessAsync(response, ct);
         return await response.Content.ReadFromJsonAsync<UserDetailsDto>(JsonOptions, ct)
             ?? throw new ApiException("返回数据为空");
+    }
+
+    public async Task UpdateUserRolesAsync(string id, UpdateUserRolesRequest request, CancellationToken ct = default)
+    {
+        using var response = await http.PutAsJsonAsync($"api/users/{Uri.EscapeDataString(id)}/roles", request, JsonOptions, ct);
+        await EnsureSuccessAsync(response, ct);
     }
 
     public async Task ResetPasswordAsync(string id, ResetPasswordRequest request, CancellationToken ct = default)

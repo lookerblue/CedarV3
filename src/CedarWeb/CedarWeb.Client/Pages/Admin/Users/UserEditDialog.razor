@@ -19,30 +19,48 @@ else if (model is not null)
                     <div class="alert alert-danger">@saveError</div>
                 }
                 <h6 class="card-title">基本</h6>
-                <div class="mb-3">
-                    <label class="form-label small">用户名</label>
-                    <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => model.UserName" class="text-danger" />
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label small">用户名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                            <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => model.UserName" class="text-danger" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">邮箱 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                            <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => model.Email" class="text-danger" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">手机号</label>
+                            <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+                        </div>
+                        <div class="form-check mb-3">
+                            <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
+                            <label class="form-check-label small" for="emailConfirmed">邮箱已确认</label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
+                            <label class="form-check-label small" for="lockoutEnabled">启用锁定</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">角色</label>
+                        <CdDataGrid Items="roles"
+                                    SelectedItems="selectedRoles"
+                                    SelectedItemsChanged="OnRolesChanged"
+                                    RowKey="@(r => r.Id)" Height="220px" Small="true" RowHover="false">
+                            <CdDataGridColumn TItem="RoleItemDto" Title="角色名">
+                                <CellTemplate Context="role">@role.Name</CellTemplate>
+                            </CdDataGridColumn>
+                        </CdDataGrid>
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small">邮箱</label>
-                    <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => model.Email" class="text-danger" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label small">手机号</label>
-                    <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
-                </div>
-                <div class="form-check mb-3">
-                    <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
-                    <label class="form-check-label small" for="emailConfirmed">邮箱已确认</label>
-                </div>
-                <div class="form-check mb-3">
-                    <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
-                    <label class="form-check-label small" for="lockoutEnabled">启用锁定</label>
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">保存</button>
+                <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">
+                    <i class="bi bi-check-lg"></i>
+                    保存
+                </button>
                 <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
             </EditForm>
         </div>
@@ -53,7 +71,6 @@ else if (model is not null)
             <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
                 <DataAnnotationsValidator />
                 <h6 class="card-title">重置密码</h6>
-
                 @if (passwordError is not null)
                 {
                     <div class="alert alert-danger">@passwordError</div>
@@ -62,10 +79,14 @@ else if (model is not null)
                 {
                     <div class="alert alert-success">@passwordOk</div>
                 }
-                <div class="mb-3">
-                    <label class="form-label small">新密码</label>
-                    <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => passwordModel.NewPassword" class="text-danger" />
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label small">新密码 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                            <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control form-control-sm" />
+                            <ValidationMessage For="() => passwordModel.NewPassword" class="text-danger" />
+                        </div>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-warning btn-sm" disabled="@resetting">重置密码</button>
             </EditForm>
@@ -78,6 +99,8 @@ else if (model is not null)
     [Parameter] public EventCallback OnClosed { get; set; }
 
     private UpdateUserRequest? model;
+    private IReadOnlyList<RoleItemDto> roles = Array.Empty<RoleItemDto>();
+    private IReadOnlyList<RoleItemDto> selectedRoles = Array.Empty<RoleItemDto>();
     private readonly ResetPasswordRequest passwordModel = new();
     private bool loading = true;
     private bool saving;
@@ -91,7 +114,12 @@ else if (model is not null)
     {
         try
         {
-            var user = await Api.GetUserAsync(Id);
+            var userTask = Api.GetUserAsync(Id);
+            var rolesTask = Api.GetRolesAsync();
+            var user = await userTask;
+            roles = await rolesTask;
+            var userRoleNames = new HashSet<string>(user.Roles ?? Array.Empty<string>(), StringComparer.Ordinal);
+            selectedRoles = roles.Where(r => userRoleNames.Contains(r.Name)).ToList();
             model = new UpdateUserRequest
             {
                 UserName = user.UserName ?? "",
@@ -115,6 +143,12 @@ else if (model is not null)
         }
     }
 
+    private void OnRolesChanged(IReadOnlyList<RoleItemDto> selected)
+    {
+        selectedRoles = selected;
+        StateHasChanged();
+    }
+
     private async Task SaveAsync()
     {
         saving = true;
@@ -122,6 +156,10 @@ else if (model is not null)
         try
         {
             await Api.UpdateUserAsync(Id, model!);
+            await Api.UpdateUserRolesAsync(Id, new UpdateUserRolesRequest
+            {
+                Roles = selectedRoles.Select(r => r.Name).ToList(),
+            });
             await OnClosed.InvokeAsync();
         }
         catch (ApiException ex)

@@ -1,0 +1,123 @@
+@inject UserApiClient Api
+
+<div class="card cd-card">
+    <div class="card-body">
+        <EditForm Model="model" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            @if (error is not null)
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+            <h6 class="card-title">基本</h6>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label small">用户名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
+                        <ValidationMessage For="() => model.UserName" class="text-danger" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">邮箱 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
+                        <ValidationMessage For="() => model.Email" class="text-danger" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">手机号</label>
+                        <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
+                        <ValidationMessage For="() => model.PhoneNumber" class="text-danger" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">初始密码 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <InputText type="password" @bind-Value="model.Password" class="form-control form-control-sm" />
+                        <ValidationMessage For="() => model.Password" class="text-danger" />
+                    </div>
+                    <div class="form-check mb-3">
+                        <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
+                        <label class="form-check-label small" for="emailConfirmed">邮箱已确认</label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
+                        <label class="form-check-label small" for="lockoutEnabled">启用锁定</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small">角色</label>
+                    <CdDataGrid Items="roles"
+                                SelectedItems="selectedRoles"
+                                SelectedItemsChanged="OnRolesChanged"
+                                RowKey="@(r => r.Id)" Height="220px" Small="true" RowHover="false">
+                        <CdDataGridColumn TItem="RoleItemDto" Title="角色名">
+                            <CellTemplate Context="role">@role.Name</CellTemplate>
+                        </CdDataGridColumn>
+                    </CdDataGrid>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
+                <i class="bi bi-check-lg"></i>
+                保存
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClosed { get; set; }
+
+    private CreateUserRequest model = new();
+    private IReadOnlyList<RoleItemDto> roles = Array.Empty<RoleItemDto>();
+    private IReadOnlyList<RoleItemDto> selectedRoles = Array.Empty<RoleItemDto>();
+    private string? error;
+    private bool submitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            roles = await Api.GetRolesAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            error = "加载角色失败：" + ex.Message;
+        }
+    }
+
+    private void OnRolesChanged(IReadOnlyList<RoleItemDto> selected)
+    {
+        selectedRoles = selected;
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        submitting = true;
+        error = null;
+        try
+        {
+            model.Roles = selectedRoles.Select(r => r.Name).ToList();
+            await Api.CreateUserAsync(model);
+            await OnClosed.InvokeAsync();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            error = "保存失败：" + ex.Message;
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await OnClosed.InvokeAsync();
+    }
+}

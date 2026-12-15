@@ -92,6 +92,7 @@ else
     private readonly HashSet<object> _selectedKeys = new();
     private ElementReference _bodyRef;
     private IReadOnlyList<TItem>? _lastItems;
+    private IReadOnlyList<TItem>? _lastSelectedItems;
     private bool _ready;
     private bool _jsInitialized;
     private IJSObjectReference? _module;
@@ -111,6 +112,10 @@ else
     [Parameter] public bool SortDescending { get; set; }
     [Parameter] public EventCallback<CdGridSortChangedEventArgs> OnSortChanged { get; set; }
 
+    // Initial/controlled selection (optional). When provided, the grid syncs
+    // its selection to this list whenever it changes.
+    [Parameter] public IReadOnlyList<TItem>? SelectedItems { get; set; }
+
     // Selection notifications (fires with the current page's selected items).
     [Parameter] public Action<IReadOnlyList<TItem>>? SelectedItemsChanged { get; set; }
 
@@ -128,11 +133,29 @@ else
 
     protected override void OnParametersSet()
     {
-        // Selection is scoped to the current page; reset it when the data changes.
-        if (!ReferenceEquals(_lastItems, Items))
+        var itemsChanged = !ReferenceEquals(_lastItems, Items);
+        var selectedItemsChanged = !ReferenceEquals(_lastSelectedItems, SelectedItems);
+
+        if (!itemsChanged && !selectedItemsChanged)
         {
+            return;
+        }
+
+        if (itemsChanged)
+        {
+            // Selection is scoped to the current page; reset it when the data changes.
             _lastItems = Items;
             _selectedKeys.Clear();
+        }
+
+        _lastSelectedItems = SelectedItems;
+        if (SelectedItems is not null)
+        {
+            _selectedKeys.Clear();
+            foreach (var item in SelectedItems)
+            {
+                _selectedKeys.Add(GetKey(item));
+            }
         }
     }
 

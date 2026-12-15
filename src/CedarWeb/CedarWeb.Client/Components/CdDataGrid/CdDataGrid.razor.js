@@ -8,6 +8,9 @@ export function measure(root) {
         return;
     }
 
+    // Show the frozen-region divider only when the grid can scroll horizontally.
+    root.classList.toggle('cd-grid-hscroll', root.scrollWidth > root.clientWidth + 1);
+
     var table = root.querySelector('table.cd-grid-table');
     if (!table) {
         return;
@@ -75,4 +78,9 @@ export function observe(root) {
         measure(root);
     });
     ro.observe(root);
+
+    var table = root.querySelector('table.cd-grid-table');
+    if (table) {
+        ro.observe(table);
+    }
 }

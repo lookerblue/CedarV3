@@ -34,7 +34,19 @@ public sealed class UserDetailsDto
     public bool LockoutEnabled { get; set; }
     public DateTimeOffset? LockoutEnd { get; set; }
     public bool TwoFactorEnabled { get; set; }
+    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
     public bool IsLockedOut => LockoutEnd.HasValue && LockoutEnd > DateTimeOffset.UtcNow;
+}
+
+public sealed class RoleItemDto
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+}
+
+public sealed class UpdateUserRolesRequest
+{
+    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
 }
 
 public sealed class CreateUserRequest
@@ -43,12 +55,25 @@ public sealed class CreateUserRequest
     [StringLength(256)]
     public string UserName { get; set; } = "";
 
+    private string? _email;
+
+    [Required(ErrorMessage = "请输入邮箱")]
     [EmailAddress(ErrorMessage = "邮箱格式不正确")]
     [StringLength(256)]
-    public string? Email { get; set; }
+    public string? Email
+    {
+        get => _email;
+        set => _email = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    private string? _phoneNumber;
 
     [Phone(ErrorMessage = "手机号格式不正确")]
-    public string? PhoneNumber { get; set; }
+    public string? PhoneNumber
+    {
+        get => _phoneNumber;
+        set => _phoneNumber = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
 
     [Required(ErrorMessage = "请输入初始密码")]
     [StringLength(100, MinimumLength = 6, ErrorMessage = "密码长度需在 6 到 100 位之间")]
@@ -56,6 +81,7 @@ public sealed class CreateUserRequest
 
     public bool EmailConfirmed { get; set; }
     public bool LockoutEnabled { get; set; } = true;
+    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
 }
 
 public sealed class UpdateUserRequest
@@ -64,12 +90,25 @@ public sealed class UpdateUserRequest
     [StringLength(256)]
     public string UserName { get; set; } = "";
 
+    private string? _email;
+
+    [Required(ErrorMessage = "请输入邮箱")]
     [EmailAddress(ErrorMessage = "邮箱格式不正确")]
     [StringLength(256)]
-    public string? Email { get; set; }
+    public string? Email
+    {
+        get => _email;
+        set => _email = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    private string? _phoneNumber;
 
     [Phone(ErrorMessage = "手机号格式不正确")]
-    public string? PhoneNumber { get; set; }
+    public string? PhoneNumber
+    {
+        get => _phoneNumber;
+        set => _phoneNumber = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
 
     public bool EmailConfirmed { get; set; }
     public bool LockoutEnabled { get; set; }

@@ -126,8 +126,9 @@
     z-index: 3;
 }
 
-/* Visual separator after the frozen region (last frozen cell). */
-.cd-grid-table .cd-grid-cell--frozen-last {
+/* Visual separator after the frozen region (last frozen cell), only when the
+   grid actually scrolls horizontally. */
+.cd-grid-body.cd-grid-hscroll .cd-grid-table .cd-grid-cell--frozen-last {
     box-shadow: inset -1px 0 0 0 var(--cd-grid-freeze-divider, #b8c4d4);
 }
 

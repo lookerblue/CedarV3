@@ -84,6 +84,17 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         });
     }
 
+    /// <summary>获取所有角色。</summary>
+    [HttpGet("roles")]
+    public async Task<ActionResult<IReadOnlyList<RoleItemDto>>> GetRoles()
+    {
+        var roles = await db.Roles.AsNoTracking()
+            .OrderBy(r => r.Name)
+            .Select(r => new RoleItemDto { Id = r.Id, Name = r.Name ?? "" })
+            .ToListAsync();
+        return Ok(roles);
+    }
+
     /// <summary>根据 ID 获取单个用户。</summary>
     /// <param name="id">用户 ID。</param>
     [HttpGet("{id}")]
@@ -98,6 +109,25 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
     [HttpPost]
     public async Task<ActionResult<UserDetailsDto>> Create(CreateUserRequest request)
     {
+        var requestedRoles = (request.Roles ?? Array.Empty<string>())
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (requestedRoles.Count > 0)
+        {
+            var allRoles = await db.Roles.AsNoTracking()
+                .Where(r => r.Name != null)
+                .Select(r => r.Name!)
+                .ToListAsync();
+
+            var invalid = requestedRoles.Where(r => !allRoles.Contains(r, StringComparer.Ordinal)).ToList();
+            if (invalid.Count > 0)
+            {
+                return BadRequest(new ApiErrorResult { Message = "不存在的角色：" + string.Join("、", invalid) });
+            }
+        }
+
         var user = new ApplicationUser
         {
             UserName = request.UserName,
@@ -107,22 +137,124 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
             LockoutEnabled = request.LockoutEnabled,
         };
 
-        IdentityResult result;
-        if (!string.IsNullOrEmpty(request.Password))
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        try
         {
-            result = await userManager.CreateAsync(user, request.Password);
-        }
-        else
-        {
-            result = await userManager.CreateAsync(user);
-        }
+            IdentityResult result;
+            if (!string.IsNullOrEmpty(request.Password))
+            {
+                result = await userManager.CreateAsync(user, request.Password);
+            }
+            else
+            {
+                result = await userManager.CreateAsync(user);
+            }
 
-        if (!result.Succeeded)
+            if (!result.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                return IdentityError(result);
+            }
+
+            if (requestedRoles.Count > 0)
+            {
+                var add = await userManager.AddToRolesAsync(user, requestedRoles);
+                if (!add.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return IdentityError(add);
+                }
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
         {
-            return IdentityError(result);
+            await transaction.RollbackAsync();
+            throw;
         }
 
         return CreatedAtAction(nameof(GetUser), new { id = user.Id }, await ToDto(user));
+    }
+
+    /// <summary>更新用户角色。</summary>
+    /// <param name="id">用户 ID。</param>
+    /// <param name="request">目标角色名集合。</param>
+    [HttpPut("{id}/roles")]
+    public async Task<ActionResult<UserDetailsDto>> UpdateRoles(string id, UpdateUserRolesRequest request)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var requested = (request.Roles ?? Array.Empty<string>())
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var allRoles = await db.Roles.AsNoTracking()
+            .Where(r => r.Name != null)
+            .Select(r => r.Name!)
+            .ToListAsync();
+
+        var invalid = requested.Where(r => !allRoles.Contains(r, StringComparer.Ordinal)).ToList();
+        if (invalid.Count > 0)
+        {
+            return BadRequest(new ApiErrorResult { Message = "不存在的角色：" + string.Join("、", invalid) });
+        }
+
+        var current = (await userManager.GetRolesAsync(user)).ToList();
+        var toRemove = current.Except(requested, StringComparer.Ordinal).ToList();
+        var toAdd = requested.Except(current, StringComparer.Ordinal).ToList();
+
+        if (toRemove.Count == 0 && toAdd.Count == 0)
+        {
+            return Ok(await ToDto(user));
+        }
+
+        if (toRemove.Contains(IdentitySeeder.AdministratorRole, StringComparer.Ordinal))
+        {
+            var admins = await userManager.GetUsersInRoleAsync(IdentitySeeder.AdministratorRole);
+            if (admins.Count <= 1)
+            {
+                return BadRequest(new ApiErrorResult { Message = "不能移除最后一个管理员" });
+            }
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        try
+        {
+            if (toRemove.Count > 0)
+            {
+                var remove = await userManager.RemoveFromRolesAsync(user, toRemove);
+                if (!remove.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return IdentityError(remove);
+                }
+            }
+
+            if (toAdd.Count > 0)
+            {
+                var add = await userManager.AddToRolesAsync(user, toAdd);
+                if (!add.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return IdentityError(add);
+                }
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        return Ok(await ToDto(user));
     }
 
     /// <summary>更新用户基本信息。</summary>
@@ -517,6 +649,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         LockoutEnabled = user.LockoutEnabled,
         LockoutEnd = user.LockoutEnd,
         TwoFactorEnabled = user.TwoFactorEnabled,
+        Roles = (await userManager.GetRolesAsync(user)).ToArray(),
     };
 
     /// <summary>把 IdentityResult 错误转换为 BadRequest 响应。</summary>

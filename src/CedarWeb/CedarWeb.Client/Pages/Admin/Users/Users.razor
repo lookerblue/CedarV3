@@ -12,9 +12,9 @@
 
     <div class="cd-admin-users-toolbar mb-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-primary btn-sm" href="Admin/Users/Create">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="() => creating = true">
                 <i class="bi bi-plus-lg"></i>
-            </a>
+            </button>
 
             <div class="btn-group">
                 <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -156,6 +156,13 @@
             <UserEditDialog Id="@(editingUserId!)" OnClosed="CloseEdit" />
         </CdModal>
     }
+
+    @if (creating)
+    {
+        <CdModal Title="新建用户" OnClose="CloseCreate" Size="CdModalSize.Large">
+            <UserCreateDialog OnClosed="CloseCreate" />
+        </CdModal>
+    }
 </div>
 
 @code {
@@ -170,6 +177,7 @@
     private string? error;
     private bool addingDemo;
     private string? editingUserId;
+    private bool creating;
     private IReadOnlyList<UserListItemDto> selectedItems = Array.Empty<UserListItemDto>();
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
@@ -300,6 +308,12 @@
     private async Task CloseEdit()
     {
         editingUserId = null;
+        await LoadAsync();
+    }
+
+    private async Task CloseCreate()
+    {
+        creating = false;
         await LoadAsync();
     }
 
