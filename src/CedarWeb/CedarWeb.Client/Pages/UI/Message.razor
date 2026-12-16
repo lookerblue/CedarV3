@@ -1,0 +1,149 @@
+@page "/UI/Message"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@using CedarWeb.Client.Components.CdMessage
+@inject CdMessageService Messages
+
+<PageTitle>消息框</PageTitle>
+
+<h5 class="mb-3">消息框</h5>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">样式</h6>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var style in Enum.GetValues<CdMessageStyle>())
+            {
+                var current = style;
+                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => ShowStyle(current)">@current</button>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">图标</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowDefaultIcon">默认图标</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowCustomIcon">自定义图标</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowNoIcon">不显示图标</button>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">出现位置</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowTop">Top（顶部）</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowBottom">Bottom（底部）</button>
+        </div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">自动关闭与悬停暂停</h6>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowDefaultDuration">默认 3 秒</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowCustomDuration">自定义 2 秒</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowPersistent">不自动关闭</button>
+        </div>
+        <div class="form-text mt-2">鼠标移入消息框会暂停倒计时，移出后继续剩余时间。</div>
+    </div>
+</div>
+
+<div class="card cd-card">
+    <div class="card-body">
+        <h6 class="card-title">队列与最大数量</h6>
+        <div class="mb-2">当前最多同时显示 <strong>@Messages.MaxVisible</strong> 条；超过时移除最旧消息，最新消息滑入。</div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowQueue">连续发送 5 条</button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="ClearMessages">清除全部</button>
+        </div>
+    </div>
+</div>
+
+<CdMessageHost />
+
+@code {
+    private int _sequence;
+
+    private void ShowMessage(CdMessageOptions options)
+    {
+        _sequence++;
+        options.Text = $"#{_sequence} {options.Text}";
+        Messages.Show(options);
+    }
+
+    private void ShowStyle(CdMessageStyle style)
+    {
+        ShowMessage(new CdMessageOptions
+        {
+            Text = $"{style} 样式消息",
+            Style = style,
+        });
+    }
+
+    private void ShowDefaultIcon() => ShowMessage(new CdMessageOptions
+    {
+        Text = "默认图标：bi-info-circle-fill",
+    });
+
+    private void ShowCustomIcon() => ShowMessage(new CdMessageOptions
+    {
+        Text = "自定义图标：bi-check-circle-fill",
+        Icon = "bi bi-check-circle-fill",
+        Style = CdMessageStyle.Success,
+    });
+
+    private void ShowNoIcon() => ShowMessage(new CdMessageOptions
+    {
+        Text = "不显示图标",
+        Icon = null,
+    });
+
+    private void ShowTop() => ShowMessage(new CdMessageOptions
+    {
+        Text = "这条消息显示在顶部",
+        Position = CdMessagePosition.Top,
+    });
+
+    private void ShowBottom() => ShowMessage(new CdMessageOptions
+    {
+        Text = "这条消息显示在底部",
+        Position = CdMessagePosition.Bottom,
+    });
+
+    private void ShowDefaultDuration() => ShowMessage(new CdMessageOptions
+    {
+        Text = "默认 3 秒后自动关闭",
+    });
+
+    private void ShowCustomDuration() => ShowMessage(new CdMessageOptions
+    {
+        Text = "2 秒后自动关闭",
+        Duration = TimeSpan.FromSeconds(2),
+    });
+
+    private void ShowPersistent() => ShowMessage(new CdMessageOptions
+    {
+        Text = "不会自动关闭，请点击关闭按钮",
+        AutoDismiss = false,
+    });
+
+    private void ShowQueue()
+    {
+        for (var i = 1; i <= 5; i++)
+        {
+            ShowMessage(new CdMessageOptions
+            {
+                Text = $"队列消息 {i}",
+                Style = i % 2 == 0 ? CdMessageStyle.Success : CdMessageStyle.Info,
+            });
+        }
+    }
+
+    private void ClearMessages() => Messages.Clear();
+}

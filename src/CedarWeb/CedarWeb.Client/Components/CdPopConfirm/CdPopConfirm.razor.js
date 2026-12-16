@@ -3,9 +3,18 @@
 
 function position(trigger, bubble, preferred) {
     const triggerRect = trigger.getBoundingClientRect();
-    const bubbleRect = bubble.getBoundingClientRect();
     const gap = 8;
     const margin = 8;
+
+    // Switch to fixed positioning before measuring so the bubble is sized
+    // against the viewport rather than the inline trigger wrapper.
+    if (bubble.style.position !== 'fixed') {
+        bubble.style.position = 'fixed';
+        bubble.style.top = '0px';
+        bubble.style.left = '0px';
+    }
+
+    const bubbleRect = bubble.getBoundingClientRect();
 
     let placement = preferred === 'top' ? 'top' : 'bottom';
     const spaceBelow = window.innerHeight - triggerRect.bottom;

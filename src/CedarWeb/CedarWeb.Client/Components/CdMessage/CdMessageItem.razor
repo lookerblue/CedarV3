@@ -1,0 +1,194 @@
+@using System.Diagnostics
+@implements IDisposable
+
+<div class="@ItemClass"
+     style="@DurationStyle"
+     role="alert"
+     @onmouseenter="PauseTimer"
+     @onmouseleave="ResumeTimer">
+    @if (!string.IsNullOrWhiteSpace(Message.Icon))
+    {
+        <i class="@Message.Icon cd-message-icon" aria-hidden="true"></i>
+    }
+    <span class="cd-message-text">@Message.Text</span>
+    @if (Message.AutoDismiss)
+    {
+        <svg class="cd-message-progress" viewBox="0 0 20 20" aria-hidden="true">
+            <circle class="cd-message-progress-track" cx="10" cy="10" r="8" />
+            <circle class="cd-message-progress-value" cx="10" cy="10" r="8" pathLength="100" />
+        </svg>
+    }
+    else
+    {
+        <button type="button" class="btn-close" aria-label="关闭" @onclick="CloseAsync"></button>
+    }
+</div>
+
+@code {
+    private const int ExitAnimationMs = 180;
+
+    [Parameter] public CdMessageInfo Message { get; set; } = default!;
+    [Parameter] public EventCallback<Guid> OnDismiss { get; set; }
+
+    private readonly Stopwatch _stopwatch = new();
+    private CancellationTokenSource? _timerCts;
+    private TimeSpan _remaining;
+    private bool _timerRunning;
+    private bool _paused;
+    private bool _closing;
+    private bool _disposed;
+
+    private string DurationStyle => $"--cd-message-duration: {Message.Duration.TotalMilliseconds:0}ms";
+
+    private string ItemClass
+    {
+        get
+        {
+            var classes = $"alert alert-{Message.Style.ToString().ToLowerInvariant()} cd-message-item cd-message-item--{Message.Position.ToString().ToLowerInvariant()}";
+            if (Message.AutoDismiss)
+            {
+                classes += " cd-message-item--progress";
+            }
+            else
+            {
+                classes += " alert-dismissible";
+            }
+            if (_paused)
+            {
+                classes += " cd-message-item--paused";
+            }
+            if (_closing)
+            {
+                classes += " cd-message-item--closing";
+            }
+            return classes;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _remaining = Message.Duration;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && Message.AutoDismiss)
+        {
+            StartTimer();
+        }
+    }
+
+    private void StartTimer()
+    {
+        if (_closing || _disposed || _timerRunning)
+        {
+            return;
+        }
+
+        _timerRunning = true;
+        _stopwatch.Restart();
+        CancelTimer();
+        _timerCts = new CancellationTokenSource();
+        var token = _timerCts.Token;
+        _ = RunTimerAsync(token);
+    }
+
+    private async Task RunTimerAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(_remaining, token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _timerRunning = false;
+            _stopwatch.Stop();
+            _remaining = TimeSpan.Zero;
+            await CloseAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // Paused or component disposed.
+        }
+    }
+
+    private void PauseTimer()
+    {
+        if (!_timerRunning || _closing)
+        {
+            return;
+        }
+
+        _remaining -= _stopwatch.Elapsed;
+        if (_remaining < TimeSpan.Zero)
+        {
+            _remaining = TimeSpan.Zero;
+        }
+
+        _stopwatch.Stop();
+        _timerRunning = false;
+        _paused = true;
+        CancelTimer();
+        StateHasChanged();
+    }
+
+    private void ResumeTimer()
+    {
+        if (!Message.AutoDismiss || _closing || _timerRunning)
+        {
+            return;
+        }
+
+        _paused = false;
+        if (_remaining <= TimeSpan.Zero)
+        {
+            _ = CloseAsync();
+        }
+        else
+        {
+            StartTimer();
+        }
+
+        StateHasChanged();
+    }
+
+    private void CancelTimer()
+    {
+        _timerCts?.Cancel();
+        _timerCts?.Dispose();
+        _timerCts = null;
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_closing || _disposed)
+        {
+            return;
+        }
+
+        _closing = true;
+        _paused = false;
+        _timerRunning = false;
+        _stopwatch.Stop();
+        CancelTimer();
+        StateHasChanged();
+        await Task.Delay(ExitAnimationMs);
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        await OnDismiss.InvokeAsync(Message.Id);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timerRunning = false;
+        _stopwatch.Stop();
+        CancelTimer();
+    }
+}

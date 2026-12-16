@@ -1,0 +1,107 @@
+.cd-message-item {
+    --cd-message-shift: -0.75rem;
+    width: 100%;
+    margin-bottom: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    text-align: start;
+    pointer-events: auto;
+    animation: cd-message-in 220ms ease-out both;
+}
+
+.cd-message-item--bottom {
+    --cd-message-shift: 0.75rem;
+}
+
+.cd-message-item--closing {
+    animation: cd-message-out 180ms ease-in both;
+    pointer-events: none;
+}
+
+.cd-message-item--progress {
+    padding-right: 3rem;
+}
+
+.cd-message-progress {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: rotate(-90deg);
+    pointer-events: none;
+}
+
+.cd-message-progress-track {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    opacity: 0.2;
+}
+
+.cd-message-progress-value {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 0;
+    animation: cd-message-progress-erase var(--cd-message-duration, 3s) linear forwards;
+}
+
+.cd-message-item--paused .cd-message-progress-value {
+    animation-play-state: paused;
+}
+
+.cd-message-icon {
+    flex: 0 0 auto;
+    font-size: 1.1rem;
+    line-height: 1.4;
+}
+
+.cd-message-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@keyframes cd-message-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--cd-message-shift));
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cd-message-out {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateY(var(--cd-message-shift));
+    }
+}
+
+@keyframes cd-message-progress-erase {
+    to {
+        stroke-dashoffset: -100;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cd-message-progress {
+        display: none;
+    }
+
+    .cd-message-item--progress {
+        padding-right: 1rem;
+    }
+}

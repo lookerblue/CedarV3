@@ -1,0 +1,58 @@
+@implements IDisposable
+@inject CdMessageService Messages
+
+<div class="cd-message-host">
+    @if (topMessages.Count > 0)
+    {
+        <div class="cd-message-stack cd-message-stack--top">
+            @foreach (var message in topMessages)
+            {
+                <CdMessageItem @key="message.Id" Message="message" OnDismiss="Dismiss" />
+            }
+        </div>
+    }
+
+    @if (bottomMessages.Count > 0)
+    {
+        <div class="cd-message-stack cd-message-stack--bottom">
+            @foreach (var message in bottomMessages)
+            {
+                <CdMessageItem @key="message.Id" Message="message" OnDismiss="Dismiss" />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<CdMessageInfo> topMessages = Array.Empty<CdMessageInfo>();
+    private IReadOnlyList<CdMessageInfo> bottomMessages = Array.Empty<CdMessageInfo>();
+
+    protected override void OnInitialized()
+    {
+        Messages.Changed += OnChanged;
+        Refresh();
+    }
+
+    private void OnChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            Refresh();
+            StateHasChanged();
+        });
+    }
+
+    private void Refresh()
+    {
+        var visible = Messages.Visible;
+        topMessages = visible.Where(m => m.Position == CdMessagePosition.Top).ToList();
+        bottomMessages = visible.Where(m => m.Position == CdMessagePosition.Bottom).ToList();
+    }
+
+    private void Dismiss(Guid id) => Messages.Dismiss(id);
+
+    public void Dispose()
+    {
+        Messages.Changed -= OnChanged;
+    }
+}
