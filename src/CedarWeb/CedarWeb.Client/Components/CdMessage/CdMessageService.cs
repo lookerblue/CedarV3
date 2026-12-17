@@ -71,7 +71,7 @@ public sealed class CdMessageService
             Icon = icon,
             Position = position,
             AutoDismiss = autoDismiss,
-            Duration = duration ?? TimeSpan.FromSeconds(3),
+            Duration = duration ?? TimeSpan.FromSeconds(2),
         });
     }
 

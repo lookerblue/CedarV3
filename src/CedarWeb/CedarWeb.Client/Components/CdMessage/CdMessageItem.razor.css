@@ -47,7 +47,7 @@
     stroke-linecap: round;
     stroke-dasharray: 100 100;
     stroke-dashoffset: 0;
-    animation: cd-message-progress-erase var(--cd-message-duration, 3s) linear forwards;
+    animation: cd-message-progress-erase var(--cd-message-duration, 2s) linear forwards;
 }
 
 .cd-message-item--paused .cd-message-progress-value {

@@ -2,6 +2,7 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 
 @using CedarWeb.Client.Components.CdMessage
+@using CedarWeb.Client.Components.CdModal
 @inject CdMessageService Messages
 
 <PageTitle>消息框</PageTitle>
@@ -46,11 +47,18 @@
     <div class="card-body">
         <h6 class="card-title">自动关闭与悬停暂停</h6>
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowDefaultDuration">默认 3 秒</button>
-            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowCustomDuration">自定义 2 秒</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowDefaultDuration">默认 2 秒</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowCustomDuration">自定义 5 秒</button>
             <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowPersistent">不自动关闭</button>
         </div>
         <div class="form-text mt-2">鼠标移入消息框会暂停倒计时，移出后继续剩余时间。</div>
+    </div>
+</div>
+
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">弹出窗口中使用消息</h6>
+        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="OpenMessageModal">打开弹窗</button>
     </div>
 </div>
 
@@ -65,10 +73,40 @@
     </div>
 </div>
 
+@if (messageModalOpen)
+{
+    <CdModal Title="弹窗中的消息" OnClose="CloseMessageModal" Size="CdModalSize.Medium">
+        <p class="text-muted">在弹窗中点击按钮，消息会显示在弹窗上方。</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="ShowModalTopMessage">顶部消息</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ShowModalBottomMessage">底部消息</button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseMessageModal">关闭弹窗</button>
+        </div>
+    </CdModal>
+}
+
 <CdMessageHost />
 
 @code {
     private int _sequence;
+    private bool messageModalOpen;
+
+    private void OpenMessageModal() => messageModalOpen = true;
+
+    private void CloseMessageModal() => messageModalOpen = false;
+
+    private void ShowModalTopMessage() => ShowMessage(new CdMessageOptions
+    {
+        Text = "来自弹窗的顶部消息",
+        Position = CdMessagePosition.Top,
+    });
+
+    private void ShowModalBottomMessage() => ShowMessage(new CdMessageOptions
+    {
+        Text = "来自弹窗的底部消息",
+        Style = CdMessageStyle.Success,
+        Position = CdMessagePosition.Bottom,
+    });
 
     private void ShowMessage(CdMessageOptions options)
     {
@@ -118,13 +156,13 @@
 
     private void ShowDefaultDuration() => ShowMessage(new CdMessageOptions
     {
-        Text = "默认 3 秒后自动关闭",
+        Text = "默认 2 秒后自动关闭",
     });
 
     private void ShowCustomDuration() => ShowMessage(new CdMessageOptions
     {
-        Text = "2 秒后自动关闭",
-        Duration = TimeSpan.FromSeconds(2),
+        Text = "5 秒后自动关闭",
+        Duration = TimeSpan.FromSeconds(5),
     });
 
     private void ShowPersistent() => ShowMessage(new CdMessageOptions

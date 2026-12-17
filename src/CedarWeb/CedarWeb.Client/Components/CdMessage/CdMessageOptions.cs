@@ -13,7 +13,7 @@ public sealed class CdMessageOptions
 
     public bool AutoDismiss { get; set; } = true;
 
-    public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(3);
+    public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(2);
 }
 
 public sealed class CdMessageServiceOptions
