@@ -1,20 +1,25 @@
 @page "/Admin/Users"
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@implements IAsyncDisposable
 
 @inject UserApiClient Api
 @inject IJSRuntime JS
 
 <PageTitle>用户管理</PageTitle>
 
-<div class="cd-admin-users">
+<div class="cd-admin-users" @ref="_usersRoot">
 
     <h5 class="mb-3">用户管理</h5>
 
     <div class="cd-admin-users-toolbar mb-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <button type="button" class="btn btn-primary btn-sm" @onclick="() => creating = true">
+            <a class="btn btn-primary btn-sm"
+               href="Admin/Users/Create"
+               data-cd-users-modal-link="create"
+               title="新建用户（Ctrl/⌘+单击在新标签页打开）"
+               aria-label="新建用户">
                 <i class="bi bi-plus-lg"></i>
-            </button>
+            </a>
 
             <div class="btn-group">
                 <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -75,9 +80,14 @@
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
                     <CellTemplate>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a> *@
-                        <button type="button" class="btn btn-outline-light btn-xs px-3" @onclick="() => editingUserId = context.Id">
+                        <a class="btn btn-outline-light btn-xs px-3"
+                           href="@EditUserHref(context.Id)"
+                           data-cd-users-modal-link="edit"
+                           data-user-id="@context.Id"
+                           title="编辑用户（Ctrl/⌘+单击在新标签页打开）"
+                           aria-label="编辑用户">
                             <i class="bi bi-pencil"></i>
-                        </button>
+                        </a>
                         @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">
                             <i class="bi-x-lg"></i>
                         </a> *@
@@ -153,14 +163,14 @@
     @if (editingUserId is not null)
     {
         <CdModal Title="编辑用户" OnClose="CloseEdit" Size="CdModalSize.Large">
-            <UserEditDialog Id="@(editingUserId!)" OnClosed="CloseEdit" />
+            <UserEditDialog Id="@(editingUserId!)" OnSaved="CloseEdit" OnDeleted="CloseEdit" OnClosed="CloseEdit" />
         </CdModal>
     }
 
     @if (creating)
     {
         <CdModal Title="新建用户" OnClose="CloseCreate" Size="CdModalSize.Large">
-            <UserCreateDialog OnClosed="CloseCreate" />
+            <UserCreateDialog OnSaved="CloseCreate" OnClosed="CloseCreate" />
         </CdModal>
     }
 </div>
@@ -179,6 +189,10 @@
     private string? editingUserId;
     private bool creating;
     private IReadOnlyList<UserListItemDto> selectedItems = Array.Empty<UserListItemDto>();
+    private ElementReference _usersRoot;
+    private IJSObjectReference? _jsModule;
+    private DotNetObjectReference<Users>? _jsRef;
+    private bool _jsAttached;
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {
@@ -191,7 +205,31 @@
         new CdSearchField("锁定结束时间", "lockoutEnd", CdSearchFieldType.DateTime),
     };
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _jsRef = DotNetObjectReference.Create(this);
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _jsModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./Pages/Admin/Users/Users.razor.js");
+            await _jsModule.InvokeVoidAsync("attach", _usersRoot, _jsRef);
+            _jsAttached = true;
+        }
+        catch
+        {
+            // Keep ordinary link navigation as the fallback.
+        }
+    }
 
     private const int LoadingDelayMs = 2000;
 
@@ -320,6 +358,52 @@
     private async Task ShowWarning()
     {
         await JS.InvokeVoidAsync("alert", "这是一个警告消息");
+    }
+
+    private static string EditUserHref(string id) => $"Admin/Users/{id}/Edit";
+
+    [JSInvokable]
+    public Task OpenCreateModal()
+    {
+        return InvokeAsync(() =>
+        {
+            creating = true;
+            StateHasChanged();
+        });
+    }
+
+    [JSInvokable]
+    public Task OpenEditModal(string id)
+    {
+        return InvokeAsync(() =>
+        {
+            editingUserId = id;
+            StateHasChanged();
+        });
+    }
+
+    [JSInvokable]
+    public Task RefreshFromTabActivation() => InvokeAsync(LoadAsync);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_jsAttached && _jsModule is not null)
+            {
+                await _jsModule.InvokeVoidAsync("detach", _usersRoot);
+            }
+            if (_jsModule is not null)
+            {
+                await _jsModule.DisposeAsync();
+            }
+        }
+        catch
+        {
+            // The circuit may already be disconnected.
+        }
+
+        _jsRef?.Dispose();
     }
 
     private void OnSelectedItemsChanged(IReadOnlyList<UserListItemDto> items)

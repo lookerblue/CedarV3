@@ -1,0 +1,57 @@
+@page "/OperationResult/{Status}"
+@attribute [ExcludeFromInteractiveRouting]
+@using CedarWeb.Client.Layouts
+@layout CleanLayout
+
+<PageTitle>@Title</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="alert @AlertClass d-flex align-items-center" role="alert">
+            <i class="@IconClass me-2" aria-hidden="true"></i>
+            <div>@Message</div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="cd-result-close">关闭当前页面</button>
+        <div class="form-text mt-2" id="cd-result-close-hint" hidden>如果浏览器未允许自动关闭，请手动关闭此标签页。</div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var button = document.getElementById('cd-result-close');
+        if (!button) {
+            return;
+        }
+
+        button.addEventListener('click', function () {
+            window.close();
+            setTimeout(function () {
+                var hint = document.getElementById('cd-result-close-hint');
+                if (hint) {
+                    hint.hidden = false;
+                }
+            }, 200);
+        });
+    })();
+</script>
+
+@code {
+    [Parameter] public string Status { get; set; } = "";
+
+    private string NormalizedStatus => (Status ?? "").Trim().ToLowerInvariant();
+
+    private bool IsSuccess => NormalizedStatus == "success";
+
+    private bool IsCancelled => NormalizedStatus == "cancelled";
+
+    private string Message => IsSuccess ? "操作成功" : IsCancelled ? "操作已取消" : "无效的操作状态";
+
+    private string AlertClass => IsSuccess ? "alert-success" : IsCancelled ? "alert-secondary" : "alert-warning";
+
+    private string IconClass => IsSuccess
+        ? "bi bi-check-circle-fill"
+        : IsCancelled ? "bi bi-x-circle-fill" : "bi bi-exclamation-triangle-fill";
+
+    private string Title => IsSuccess ? "操作成功" : IsCancelled ? "操作已取消" : "操作结果";
+}

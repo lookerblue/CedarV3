@@ -75,6 +75,7 @@
 
 @code {
     [Parameter] public EventCallback OnClosed { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
 
     [CascadingParameter] private EditContext? editContext { get; set; }
 
@@ -143,7 +144,14 @@
         {
             model.Roles = selectedRoles.Select(r => r.Name).ToList();
             await Api.CreateUserAsync(model);
-            await OnClosed.InvokeAsync();
+            if (OnSaved.HasDelegate)
+            {
+                await OnSaved.InvokeAsync();
+            }
+            else
+            {
+                await OnClosed.InvokeAsync();
+            }
         }
         catch (ApiException ex)
         {

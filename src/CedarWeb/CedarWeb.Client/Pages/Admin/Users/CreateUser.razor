@@ -11,10 +11,12 @@
 <div class="row justify-content-center">
     <div class="col-md-6">
         <h5 class="mb-3">新建用户</h5>
-        <UserCreateDialog OnClosed="GoBack" />
+        <UserCreateDialog OnSaved="GoToSuccess" OnClosed="GoToCancelled" />
     </div>
 </div>
 
 @code {
-    private void GoBack() => Nav.NavigateTo("Admin/Users");
+    private void GoToSuccess() => Nav.NavigateTo("OperationResult/success", forceLoad: true);
+
+    private void GoToCancelled() => Nav.NavigateTo("OperationResult/cancelled", forceLoad: true);
 }

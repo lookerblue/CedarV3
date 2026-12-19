@@ -129,6 +129,8 @@ else if (model is not null)
 @code {
     [Parameter] public string Id { get; set; } = "";
     [Parameter] public EventCallback OnClosed { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnDeleted { get; set; }
 
     private UpdateUserRequest? model;
     private IReadOnlyList<RoleItemDto> roles = Array.Empty<RoleItemDto>();
@@ -193,7 +195,14 @@ else if (model is not null)
             {
                 Roles = selectedRoles.Select(r => r.Name).ToList(),
             });
-            await OnClosed.InvokeAsync();
+            if (OnSaved.HasDelegate)
+            {
+                await OnSaved.InvokeAsync();
+            }
+            else
+            {
+                await OnClosed.InvokeAsync();
+            }
         }
         catch (ApiException ex)
         {
@@ -220,7 +229,14 @@ else if (model is not null)
         try
         {
             await Api.DeleteUserAsync(Id);
-            await OnClosed.InvokeAsync();
+            if (OnDeleted.HasDelegate)
+            {
+                await OnDeleted.InvokeAsync();
+            }
+            else
+            {
+                await OnClosed.InvokeAsync();
+            }
         }
         catch (ApiException ex)
         {
