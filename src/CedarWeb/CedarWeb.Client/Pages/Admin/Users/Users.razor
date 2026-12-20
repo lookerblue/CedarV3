@@ -2,7 +2,10 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @implements IAsyncDisposable
 
+@using CedarWeb.Client.Components.CdMessage
+
 @inject UserApiClient Api
+@inject CdMessageService Messages
 @inject IJSRuntime JS
 
 <PageTitle>用户管理</PageTitle>
@@ -23,27 +26,46 @@
 
             <div class="btn-group">
                 <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    导出
+                    操作
                 </button>
                 <ul class="dropdown-menu" style="">
                     <li>
                         <a class="dropdown-item" href="#">
-                            <i class="bi bi-check2 text-primary me-2"></i>
-                            所选
+                            @* <i class="bi bi-check2 text-primary me-2"></i> *@
+                            重置密码
                         </a>
                     </li>
                     <li>
                         <a class="dropdown-item" href="#">
-                            <i class="bi bi-check2-all text-success me-2"></i>
+                           @*  <i class="bi bi-check2-all text-success me-2"></i> *@
                             全部
                         </a>
                     </li>
                 </ul>
             </div>
 
-            <a class="btn btn-outline-light btn-sm ms-3" href="#">
-                <i class="bi bi-trash3 text-danger"></i>
-            </a>
+            @if (selectedItems.Count > 0)
+            {
+                <CdPopConfirm OnConfirm="DeleteSelectedAsync"
+                              Icon="bi bi-exclamation-triangle text-warning"
+                              Title="批量删除用户"
+                              Message="@BatchDeleteMessage"
+                              ConfirmText="删除"
+                              ConfirmButtonClass="btn btn-danger btn-sm"
+                              TriggerClass="btn btn-outline-light btn-sm ms-3">
+                    <i class="bi bi-trash3 text-danger"></i>
+                    <span class="visually-hidden">批量删除所选用户</span>
+                </CdPopConfirm>
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline-light btn-sm ms-3"
+                        @onclick="ShowBatchDeleteSelectionMessage"
+                        title="批量删除所选用户"
+                        aria-label="批量删除所选用户">
+                    <i class="bi bi-trash3 text-danger"></i>
+                </button>
+            }
 
             @if (selectedItems.Count > 0)
             {
@@ -74,12 +96,12 @@
                         SortField="@sortBy"
                         SortDescending="@sortDesc"
                         OnSortChanged="OnSortChangedAsync"
+                        SelectedItems="selectedItems"
                         SelectedItemsChanged="OnSelectedItemsChanged"
                         RowHover="false"
                         Small="true">
                 <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
                     <CellTemplate>
-                        @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}")">详情</a> *@
                         <a class="btn btn-outline-light btn-xs px-3"
                            href="@EditUserHref(context.Id)"
                            data-cd-users-modal-link="edit"
@@ -88,9 +110,6 @@
                            aria-label="编辑用户">
                             <i class="bi bi-pencil"></i>
                         </a>
-                        @* <a class="btn btn-light btn-xs" href="@($"Admin/Users/{context.Id}/Delete")">
-                            <i class="bi-x-lg"></i>
-                        </a> *@
                     </CellTemplate>
                 </CdDataGridColumn>
                 <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortBy="u => u.UserName">
@@ -101,9 +120,6 @@
                 </CdDataGridColumn>
                 <CdDataGridColumn TItem="UserListItemDto" Title="手机号" SortBy="u => u.PhoneNumber">
                     <CellTemplate>@context.PhoneNumber</CellTemplate>
-                </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="用户ID" SortBy="u => u.Id">
-                    <CellTemplate>@context.Id</CellTemplate>
                 </CdDataGridColumn>
                 <CdDataGridColumn TItem="UserListItemDto" Title="邮箱已确认" SortBy="u => u.EmailConfirmed">
                     <CellTemplate>@(context.EmailConfirmed ? "是" : "否")</CellTemplate>
@@ -129,9 +145,9 @@
                 <CdDataGridColumn TItem="UserListItemDto" Title="锁定结束时间" SortBy="u => u.LockoutEnd">
                     <CellTemplate>@context.LockoutEnd</CellTemplate>
                 </CdDataGridColumn>
-                <CdDataGridColumn TItem="UserListItemDto" Title="状态">
+                @* <CdDataGridColumn TItem="UserListItemDto" Title="状态">
                     <CellTemplate>@StatusText(context)</CellTemplate>
-                </CdDataGridColumn>
+                </CdDataGridColumn> *@
             </CdDataGrid>
         @if (loading)
         {
@@ -173,6 +189,8 @@
             <UserCreateDialog OnSaved="CloseCreate" OnClosed="CloseCreate" />
         </CdModal>
     }
+
+    <CdMessageHost />
 </div>
 
 @code {
@@ -269,6 +287,7 @@
     {
         var result = await Api.GetUsersAsync(filters, currentPage, pageSize, sortBy, sortDesc);
         users = result.Items.ToList();
+        selectedItems = Array.Empty<UserListItemDto>();
         totalCount = result.TotalCount;
     }
 
@@ -358,6 +377,52 @@
     private async Task ShowWarning()
     {
         await JS.InvokeVoidAsync("alert", "这是一个警告消息");
+    }
+
+    private string BatchDeleteMessage => $"确定要删除选中的 {selectedItems.Count} 个用户吗？此操作不可恢复。";
+
+    private void ShowBatchDeleteSelectionMessage()
+    {
+        Messages.Show(new CdMessageOptions
+        {
+            Text = "请选择需要删除的用户",
+            Style = CdMessageStyle.Warning,
+            Icon = "bi bi-exclamation-triangle-fill",
+        });
+    }
+
+    private async Task DeleteSelectedAsync()
+    {
+        if (selectedItems.Count == 0)
+        {
+            ShowBatchDeleteSelectionMessage();
+            return;
+        }
+
+        var ids = selectedItems.Select(u => u.Id).ToList();
+        var count = ids.Count;
+        error = null;
+
+        try
+        {
+            await Api.BatchDeleteUsersAsync(ids);
+            selectedItems = Array.Empty<UserListItemDto>();
+            await LoadAsync();
+            Messages.Show(new CdMessageOptions
+            {
+                Text = $"已删除 {count} 个用户",
+                Style = CdMessageStyle.Success,
+                Icon = "bi bi-check-circle-fill",
+            });
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            error = "批量删除失败：" + ex.Message;
+        }
     }
 
     private static string EditUserHref(string id) => $"Admin/Users/{id}/Edit";

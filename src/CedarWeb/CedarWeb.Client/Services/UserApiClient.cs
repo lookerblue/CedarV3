@@ -93,6 +93,12 @@ public sealed class UserApiClient(HttpClient http)
         await EnsureSuccessAsync(response, ct);
     }
 
+    public async Task BatchDeleteUsersAsync(IReadOnlyList<string> ids, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsJsonAsync("api/users/batch-delete", ids, JsonOptions, ct);
+        await EnsureSuccessAsync(response, ct);
+    }
+
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (response.IsSuccessStatusCode)
