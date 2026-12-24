@@ -35,19 +35,12 @@
                             重置密码
                         </a>
                     </li>
-                    <li>
-                        <a class="dropdown-item" href="#">
-                           @*  <i class="bi bi-check2-all text-success me-2"></i> *@
-                            全部
-                        </a>
-                    </li>
-                </ul>
+                 </ul>
             </div>
 
             @if (selectedItems.Count > 0)
             {
                 <CdPopConfirm OnConfirm="DeleteSelectedAsync"
-                              Icon="bi bi-exclamation-triangle text-warning"
                               Title="批量删除用户"
                               Message="@BatchDeleteMessage"
                               ConfirmText="删除"
