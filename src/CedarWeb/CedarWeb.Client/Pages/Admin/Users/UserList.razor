@@ -1,0 +1,259 @@
+@inherits CdCrudListPageBase<UserListItemDto>
+
+@using CedarWeb.Client.Components.CdCrud
+@using CedarWeb.Client.Components.CdDataGrid
+@using CedarWeb.Client.Components.CdMessage
+@using CedarWeb.Client.Components.CdModal
+@using CedarWeb.Client.Components.CdPopConfirm
+@using CedarWeb.Client.Components.CdSearchPanel
+@using CedarWeb.Client.Models
+@using CedarWeb.Client.Services
+
+@inject UserApiClient Api
+
+<div class="cd-admin-list @Class" @ref="RootRef">
+
+    @if (!SelectionMode)
+    {
+        <div class="cd-admin-list-toolbar mb-2">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a class="btn btn-primary btn-sm"
+                   href="Admin/Users/Create"
+                   data-cd-modal-link="create"
+                   title="新建用户（Ctrl/⌘+单击在新标签页打开）"
+                   aria-label="新建用户">
+                    <i class="bi bi-plus-lg"></i>
+                </a>
+
+                @if (SelectedItems.Count > 0)
+                {
+                    <CdPopConfirm OnConfirm="DeleteSelectedAsync"
+                                  Title="批量删除用户"
+                                  Message="@BatchDeleteMessage"
+                                  ConfirmText="删除"
+                                  ConfirmButtonClass="btn btn-danger btn-sm"
+                                  TriggerClass="btn btn-outline-light btn-sm ms-3">
+                        <i class="bi bi-trash3 text-danger"></i>
+                        <span class="visually-hidden">批量删除所选用户</span>
+                    </CdPopConfirm>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-light btn-sm ms-3"
+                            @onclick="ShowBatchDeleteSelectionMessage"
+                            title="批量删除所选用户"
+                            aria-label="批量删除所选用户">
+                        <i class="bi bi-trash3 text-danger"></i>
+                    </button>
+                }
+
+                @if (SelectedItems.Count > 0)
+                {
+                    <span class="small text-muted">已选 @SelectedItems.Count 项</span>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="cd-admin-list-toolbar mb-2">
+            <span class="small text-muted">已选 @_selectedUserIds.Count 人</span>
+        </div>
+    }
+
+    <div class="cd-admin-list-search mb-2">
+        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
+    </div>
+
+    <div class="cd-admin-list-grid mb-1">
+        <CdDataGrid Items="Items"
+                    Height="100%"
+                    RowKey="@(u => u.Id)"
+                    SortField="@SortBy"
+                    SortDescending="@SortDescending"
+                    OnSortChanged="OnSortChangedAsync"
+                    SelectedItems="SelectedItems"
+                    SelectedItemsChanged="OnSelectedItemsChanged"
+                    PersistSelection="@SelectionMode"
+                    SelectedKeys="@(SelectionMode ? _selectedUserKeys : null)"
+                    SelectedKeysChanged="@(SelectionMode ? OnSelectedKeysChanged : null)"
+                    RowHover="false"
+                    Small="true">
+            @if (!SelectionMode)
+            {
+                <CdDataGridColumn TItem="UserListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
+                    <CellTemplate>
+                        <a class="btn btn-outline-light btn-xs px-3"
+                           href="@EditUserHref(context.Id)"
+                           data-cd-modal-link="edit"
+                           data-item-id="@context.Id"
+                           title="编辑用户（Ctrl/⌘+单击在新标签页打开）"
+                           aria-label="编辑用户">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </CellTemplate>
+                </CdDataGridColumn>
+            }
+            <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortBy="u => u.UserName">
+                <CellTemplate>@context.UserName</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="UserListItemDto" Title="邮箱" SortBy="u => u.Email">
+                <CellTemplate>@context.Email</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="UserListItemDto" Title="手机号" SortBy="u => u.PhoneNumber">
+                <CellTemplate>@context.PhoneNumber</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="UserListItemDto" Title="邮箱已确认" SortBy="u => u.EmailConfirmed">
+                <CellTemplate>@(context.EmailConfirmed ? "是" : "否")</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="UserListItemDto" Title="启用锁定" SortBy="u => u.LockoutEnabled">
+                <CellTemplate>@(context.LockoutEnabled ? "是" : "否")</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="UserListItemDto" Title="角色">
+                <CellTemplate>
+                    @if (context.Roles is null || context.Roles.Count == 0)
+                    {
+                        <span class="text-muted">—</span>
+                    }
+                    else
+                    {
+                        @foreach (var role in context.Roles)
+                        {
+                            <span class="badge text-bg-secondary me-1">@role</span>
+                        }
+                    }
+                </CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="UserListItemDto" Title="锁定结束时间" SortBy="u => u.LockoutEnd">
+                <CellTemplate>@context.LockoutEnd</CellTemplate>
+            </CdDataGridColumn>
+        </CdDataGrid>
+        @if (Loading)
+        {
+            <div class="cd-admin-list-overlay">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中…</span>
+                </div>
+            </div>
+        }
+        @if (Error is not null)
+        {
+            <div class="cd-admin-list-overlay cd-admin-list-overlay--error">
+                <div class="alert alert-danger mb-0">@Error</div>
+            </div>
+        }
+    </div>
+
+    <div class="cd-admin-list-pager mt-2 mb-2">
+        <CdPaginator Page="CurrentPage"
+                     PageChanged="OnPageChangedAsync"
+                     PageSize="PageSize"
+                     PageSizeChanged="OnPageSizeChangedAsync"
+                     TotalCount="TotalCount"
+                     Bold="false"
+                     ShowFirstLast="false"
+                     Small="true" />
+    </div>
+
+    @if (!SelectionMode)
+    {
+        @if (EditingId is not null)
+        {
+            <CdModal Title="编辑用户" OnClose="CloseEditModal" Size="CdModalSize.Large">
+                <UserEditDialog Id="@(EditingId!)" OnSaved="CloseEditModal" OnDeleted="CloseEditModal" OnClosed="CloseEditModal" />
+            </CdModal>
+        }
+
+        @if (CreatingModal)
+        {
+            <CdModal Title="新建用户" OnClose="CloseCreateModal" Size="CdModalSize.Large">
+                <UserCreateDialog OnSaved="CloseCreateModal" OnClosed="CloseCreateModal" />
+            </CdModal>
+        }
+
+        <CdMessageHost />
+    }
+</div>
+
+@code {
+    [Parameter] public bool SelectionMode { get; set; }
+    [Parameter] public string? ExcludeRoleId { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? ExcludeUserIds { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? InitialSelectedUserIds { get; set; }
+    [Parameter] public Action<IReadOnlyCollection<UserListItemDto>>? OnSelectionChanged { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private HashSet<string> _selectedUserIds = new(StringComparer.Ordinal);
+    private IReadOnlyCollection<object> _selectedUserKeys = Array.Empty<object>();
+    private readonly Dictionary<string, UserListItemDto> _knownUsers = new(StringComparer.Ordinal);
+
+    private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
+    {
+        new CdSearchField("用户名", "userName", CdSearchFieldType.String),
+        new CdSearchField("邮箱", "email", CdSearchFieldType.String),
+        new CdSearchField("手机号", "phoneNumber", CdSearchFieldType.String),
+        new CdSearchField("用户ID", "id", CdSearchFieldType.Guid),
+        new CdSearchField("邮箱已确认", "emailConfirmed", CdSearchFieldType.Bool),
+        new CdSearchField("启用锁定", "lockoutEnabled", CdSearchFieldType.Bool),
+        new CdSearchField("锁定结束时间", "lockoutEnd", CdSearchFieldType.DateTime),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (SelectionMode && InitialSelectedUserIds is not null)
+        {
+            _selectedUserIds = InitialSelectedUserIds
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .ToHashSet(StringComparer.Ordinal);
+            _selectedUserKeys = _selectedUserIds.Cast<object>().ToList();
+        }
+
+        await base.OnInitializedAsync();
+    }
+
+    protected override string EntityName => "用户";
+
+    protected override string GetItemId(UserListItemDto item) => item.Id;
+
+    protected override async Task<PagedResult<UserListItemDto>> LoadPageAsync(
+        string? filters,
+        int page,
+        int pageSize,
+        string? sortBy,
+        bool sortDesc)
+    {
+        var result = await Api.GetUsersAsync(
+            filters,
+            page,
+            pageSize,
+            sortBy,
+            sortDesc,
+            ExcludeRoleId,
+            ExcludeUserIds);
+        foreach (var user in result.Items)
+        {
+            _knownUsers[user.Id] = user;
+        }
+
+        return result;
+    }
+
+    protected override Task BatchDeleteAsync(IReadOnlyList<string> ids)
+        => Api.BatchDeleteUsersAsync(ids);
+
+    private void OnSelectedKeysChanged(IReadOnlyCollection<object> keys)
+    {
+        _selectedUserIds = keys.OfType<string>().ToHashSet(StringComparer.Ordinal);
+        _selectedUserKeys = _selectedUserIds.Cast<object>().ToList();
+        StateHasChanged();
+
+        var selectedUsers = _selectedUserIds
+            .Select(id => _knownUsers.GetValueOrDefault(id))
+            .Where(user => user is not null)
+            .Cast<UserListItemDto>()
+            .ToList();
+        OnSelectionChanged?.Invoke(selectedUsers);
+    }
+
+    private static string EditUserHref(string id) => $"Admin/Users/{id}/Edit";
+}

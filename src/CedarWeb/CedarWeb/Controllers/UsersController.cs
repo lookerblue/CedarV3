@@ -26,13 +26,30 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? sortBy = null,
-        [FromQuery] bool sortDesc = false)
+        [FromQuery] bool sortDesc = false,
+        [FromQuery] string? excludeRoleId = null,
+        [FromQuery] string? excludeUserIds = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 1000);
 
         var query = userManager.Users.AsNoTracking();
         query = ApplyFilters(query, filters);
+
+        if (!string.IsNullOrWhiteSpace(excludeRoleId))
+        {
+            query = query.Where(u =>
+                !db.UserRoles.Any(ur => ur.RoleId == excludeRoleId && ur.UserId == u.Id));
+        }
+
+        var excludedUserIds = (excludeUserIds ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (excludedUserIds.Count > 0)
+        {
+            query = query.Where(u => !excludedUserIds.Contains(u.Id));
+        }
 
         query = ApplySort(query, sortBy, sortDesc);
 

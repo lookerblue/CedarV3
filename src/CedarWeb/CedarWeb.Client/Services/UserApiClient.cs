@@ -15,6 +15,8 @@ public sealed class UserApiClient(HttpClient http)
         int pageSize,
         string? sortBy = null,
         bool sortDesc = false,
+        string? excludeRoleId = null,
+        IReadOnlyCollection<string>? excludeUserIds = null,
         CancellationToken ct = default)
     {
         var url = new StringBuilder("api/users?page=").Append(page).Append("&pageSize=").Append(pageSize);
@@ -29,6 +31,14 @@ public sealed class UserApiClient(HttpClient http)
             {
                 url.Append("&sortDesc=true");
             }
+        }
+        if (!string.IsNullOrWhiteSpace(excludeRoleId))
+        {
+            url.Append("&excludeRoleId=").Append(Uri.EscapeDataString(excludeRoleId));
+        }
+        if (excludeUserIds is { Count: > 0 })
+        {
+            url.Append("&excludeUserIds=").Append(Uri.EscapeDataString(string.Join(",", excludeUserIds)));
         }
 
         using var response = await http.GetAsync(url.ToString(), ct);

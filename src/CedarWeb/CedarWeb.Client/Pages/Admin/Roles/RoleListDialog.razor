@@ -1,0 +1,60 @@
+@using CedarWeb.Client.Components.CdModal
+@using CedarWeb.Client.Models
+
+<CdModal Title="@Title" OnClose="CloseAsync" Size="CdModalSize.ExtraLarge">
+    <p class="small text-muted mb-2">只显示当前用户尚未拥有的角色。</p>
+
+    <div style="height: 60vh; min-height: 320px;">
+        <RoleList ExcludeRoleIds="ExcludeRoleIds" OnSelectionChanged="OnRoleSelectionChanged" />
+    </div>
+
+    <div class="d-flex justify-content-center gap-2 mt-3">
+        <button type="button" class="btn btn-primary btn-sm" @onclick="ConfirmAsync" disabled="@(_selectedRoles.Count == 0)">
+            <i class="bi bi-check-lg"></i>
+            确定
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+    </div>
+</CdModal>
+
+@code {
+    [Parameter] public string Title { get; set; } = "选择角色";
+    [Parameter] public IReadOnlyCollection<string>? ExcludeRoleIds { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<RoleItemDto>> OnSelected { get; set; }
+    [Parameter] public EventCallback OnClosed { get; set; }
+
+    private IReadOnlyCollection<RoleAdminListItemDto> _selectedRoles = Array.Empty<RoleAdminListItemDto>();
+
+    private void OnRoleSelectionChanged(IReadOnlyCollection<RoleAdminListItemDto> selected)
+    {
+        _selectedRoles = selected.ToList();
+        StateHasChanged();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_selectedRoles.Count == 0)
+        {
+            return;
+        }
+
+        var roles = _selectedRoles
+            .OrderBy(role => role.Name, StringComparer.Ordinal)
+            .Select(role => new RoleItemDto { Id = role.Id, Name = role.Name })
+            .ToList();
+
+        if (OnSelected.HasDelegate)
+        {
+            await OnSelected.InvokeAsync(roles);
+        }
+        else
+        {
+            await CloseAsync();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await OnClosed.InvokeAsync();
+    }
+}

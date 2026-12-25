@@ -1,3 +1,5 @@
+@using CedarWeb.Client.Pages.Admin.Users
+
 @inject RoleApiClient Api
 
 @if (loading)
@@ -28,14 +30,37 @@ else if (model is not null)
                                 <CdValidationMessage For="() => model.Name" />
                             </div>
                         </div>
-                        <div class="form-text">当前用户数：@userCount</div>
+                        <div class="form-text">当前用户数：@ownedUsers.Count</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">用户</label>
+                        <div class="d-flex gap-2 mb-2">
+                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddUsers">添加</button>
+                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedUsers">移除</button>
+                        </div>
+                        <CdDataGrid Items="ownedUsers"
+                                    SelectedItems="selectedOwnedUsers"
+                                    SelectedItemsChanged="OnOwnedUsersChanged"
+                                    RowKey="@(u => u.Id)" Height="220px" Small="true" RowHover="false">
+                            <CdDataGridColumn TItem="RoleUserDto" Title="用户名">
+                                <CellTemplate Context="user">@user.UserName</CellTemplate>
+                            </CdDataGridColumn>
+                            <CdDataGridColumn TItem="RoleUserDto" Title="邮箱">
+                                <CellTemplate Context="user">@user.Email</CellTemplate>
+                            </CdDataGridColumn>
+                            <CdDataGridColumn TItem="RoleUserDto" Title="手机号">
+                                <CellTemplate Context="user">@user.PhoneNumber</CellTemplate>
+                            </CdDataGridColumn>
+                        </CdDataGrid>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">
-                    <i class="bi bi-check-lg"></i>
-                    保存
-                </button>
-                <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+                <div class="d-flex justify-content-center gap-2 pt-2 mt-3">
+                    <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">
+                        <i class="bi bi-check-lg"></i>
+                        保存
+                    </button>
+                    <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+                </div>
             </EditForm>
         </div>
     </div>
@@ -61,26 +86,44 @@ else if (model is not null)
     </div>
 }
 
+@if (addingUsers)
+{
+    <UserListDialog Title="添加用户"
+                    ExcludeRoleId="@Id"
+                    ExcludeUserIds="OwnedUserIds"
+                    OnSelected="AddUsers"
+                    OnClosed="CloseAddUsers" />
+}
+
 @code {
     [Parameter] public string Id { get; set; } = "";
     [Parameter] public EventCallback OnClosed { get; set; }
     [Parameter] public EventCallback OnSaved { get; set; }
     [Parameter] public EventCallback OnDeleted { get; set; }
 
+    [Inject] private CdMessageService Messages { get; set; } = default!;
+
     private UpdateRoleRequest? model;
+    private List<RoleUserDto> ownedUsers = new();
+    private IReadOnlyList<RoleUserDto> selectedOwnedUsers = Array.Empty<RoleUserDto>();
+    private bool addingUsers;
     private bool loading = true;
     private bool saving;
     private string? loadError;
     private string? saveError;
     private string? deleteError;
-    private int userCount;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            var role = await Api.GetRoleAsync(Id);
-            userCount = role.UserCount;
+            var roleTask = Api.GetRoleAsync(Id);
+            var usersTask = Api.GetRoleUsersAsync(Id);
+            var role = await roleTask;
+            var users = await usersTask;
+            ownedUsers = users.Users
+                .OrderBy(user => user.UserName, StringComparer.Ordinal)
+                .ToList();
             model = new UpdateRoleRequest { Name = role.Name };
         }
         catch (ApiException ex)
@@ -97,6 +140,75 @@ else if (model is not null)
         }
     }
 
+    private void OnOwnedUsersChanged(IReadOnlyList<RoleUserDto> selected)
+    {
+        selectedOwnedUsers = selected;
+        StateHasChanged();
+    }
+
+    private IReadOnlyCollection<string> OwnedUserIds
+        => ownedUsers.Select(user => user.Id).ToList();
+
+    private void OpenAddUsers()
+    {
+        addingUsers = true;
+    }
+
+    private Task AddUsers(IReadOnlyList<UserListItemDto> users)
+    {
+        var ownedUserIds = ownedUsers
+            .Select(user => user.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var user in users)
+        {
+            if (ownedUserIds.Add(user.Id))
+            {
+                ownedUsers.Add(new RoleUserDto
+                {
+                    Id = user.Id,
+                    UserName = user.UserName,
+                    Email = user.Email,
+                    PhoneNumber = user.PhoneNumber,
+                });
+            }
+        }
+
+        ownedUsers = ownedUsers
+            .OrderBy(user => user.UserName, StringComparer.Ordinal)
+            .ToList();
+        selectedOwnedUsers = Array.Empty<RoleUserDto>();
+        addingUsers = false;
+        return Task.CompletedTask;
+    }
+
+    private void CloseAddUsers()
+    {
+        addingUsers = false;
+    }
+
+    private void RemoveSelectedUsers()
+    {
+        if (selectedOwnedUsers.Count == 0)
+        {
+            Messages.Show(new CdMessageOptions
+            {
+                Text = "请选择需要移除的用户",
+                Style = CdMessageStyle.Warning,
+                Icon = "bi bi-exclamation-triangle-fill",
+            });
+            return;
+        }
+
+        var selectedUserIds = selectedOwnedUsers
+            .Select(user => user.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        ownedUsers = ownedUsers
+            .Where(user => !selectedUserIds.Contains(user.Id))
+            .ToList();
+        selectedOwnedUsers = Array.Empty<RoleUserDto>();
+    }
+
     private async Task SaveAsync()
     {
         saving = true;
@@ -104,6 +216,7 @@ else if (model is not null)
         try
         {
             await Api.UpdateRoleAsync(Id, model!);
+            await Api.UpdateRoleUsersAsync(Id, ownedUsers.Select(user => user.Id).ToList());
             if (OnSaved.HasDelegate)
             {
                 await OnSaved.InvokeAsync();

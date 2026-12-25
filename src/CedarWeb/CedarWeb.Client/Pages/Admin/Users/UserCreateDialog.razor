@@ -1,6 +1,6 @@
 @inject UserApiClient Api
-@inject RoleApiClient RoleApi
 @using System.Security.Cryptography
+@using CedarWeb.Client.Pages.Admin.Roles
 
 <div class="card cd-card">
     <div class="card-body">
@@ -55,9 +55,13 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label small">角色</label>
-                    <CdDataGrid Items="roles"
-                                SelectedItems="selectedRoles"
-                                SelectedItemsChanged="OnRolesChanged"
+                    <div class="d-flex gap-2 mb-2">
+                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddRoles">添加</button>
+                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedRoles">移除</button>
+                    </div>
+                    <CdDataGrid Items="ownedRoles"
+                                SelectedItems="selectedOwnedRoles"
+                                SelectedItemsChanged="OnOwnedRolesChanged"
                                 RowKey="@(r => r.Id)" Height="220px" Small="true" RowHover="false">
                         <CdDataGridColumn TItem="RoleItemDto" Title="角色名">
                             <CellTemplate Context="role">@role.Name</CellTemplate>
@@ -65,14 +69,24 @@
                     </CdDataGrid>
                 </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
-                <i class="bi bi-check-lg"></i>
-                保存
-            </button>
-            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+            <div class="d-flex justify-content-center gap-2 pt-2 mt-3">
+                <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
+                    <i class="bi bi-check-lg"></i>
+                    保存
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+            </div>
         </EditForm>
     </div>
 </div>
+
+@if (addingRoles)
+{
+    <RoleListDialog Title="添加角色"
+                    ExcludeRoleIds="OwnedRoleIds"
+                    OnSelected="AddRoles"
+                    OnClosed="CloseAddRoles" />
+}
 
 @code {
     [Parameter] public EventCallback OnClosed { get; set; }
@@ -80,32 +94,76 @@
 
     [CascadingParameter] private EditContext? editContext { get; set; }
 
+    [Inject] private CdMessageService Messages { get; set; } = default!;
+
     private CreateUserRequest model = new();
-    private IReadOnlyList<RoleItemDto> roles = Array.Empty<RoleItemDto>();
-    private IReadOnlyList<RoleItemDto> selectedRoles = Array.Empty<RoleItemDto>();
+    private List<RoleItemDto> ownedRoles = new();
+    private IReadOnlyList<RoleItemDto> selectedOwnedRoles = Array.Empty<RoleItemDto>();
+    private bool addingRoles;
     private string? error;
     private bool submitting;
 
-    protected override async Task OnInitializedAsync()
+    private void OnOwnedRolesChanged(IReadOnlyList<RoleItemDto> selected)
     {
-        try
-        {
-            roles = await RoleApi.GetRoleOptionsAsync();
-        }
-        catch (ApiException ex)
-        {
-            error = ex.Message;
-        }
-        catch (Exception ex)
-        {
-            error = "加载角色失败：" + ex.Message;
-        }
+        selectedOwnedRoles = selected;
+        StateHasChanged();
     }
 
-    private void OnRolesChanged(IReadOnlyList<RoleItemDto> selected)
+    private IReadOnlyCollection<string> OwnedRoleIds
+        => ownedRoles.Select(r => r.Id).ToList();
+
+    private void OpenAddRoles()
     {
-        selectedRoles = selected;
-        StateHasChanged();
+        addingRoles = true;
+    }
+
+    private Task AddRoles(IReadOnlyList<RoleItemDto> roles)
+    {
+        var ownedRoleNames = ownedRoles
+            .Select(r => r.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var role in roles)
+        {
+            if (ownedRoleNames.Add(role.Name))
+            {
+                ownedRoles.Add(role);
+            }
+        }
+
+        ownedRoles = ownedRoles
+            .OrderBy(r => r.Name, StringComparer.Ordinal)
+            .ToList();
+        selectedOwnedRoles = Array.Empty<RoleItemDto>();
+        addingRoles = false;
+        return Task.CompletedTask;
+    }
+
+    private void CloseAddRoles()
+    {
+        addingRoles = false;
+    }
+
+    private void RemoveSelectedRoles()
+    {
+        if (selectedOwnedRoles.Count == 0)
+        {
+            Messages.Show(new CdMessageOptions
+            {
+                Text = "请选择需要移除的角色",
+                Style = CdMessageStyle.Warning,
+                Icon = "bi bi-exclamation-triangle-fill",
+            });
+            return;
+        }
+
+        var selectedRoleIds = selectedOwnedRoles
+            .Select(r => r.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        ownedRoles = ownedRoles
+            .Where(r => !selectedRoleIds.Contains(r.Id))
+            .ToList();
+        selectedOwnedRoles = Array.Empty<RoleItemDto>();
     }
 
     private void GeneratePassword()
@@ -143,7 +201,7 @@
         error = null;
         try
         {
-            model.Roles = selectedRoles.Select(r => r.Name).ToList();
+            model.Roles = ownedRoles.Select(r => r.Name).ToList();
             await Api.CreateUserAsync(model);
             if (OnSaved.HasDelegate)
             {

@@ -1,4 +1,5 @@
 using CedarWeb.Client.Components.CdMessage;
+using CedarWeb.Client.Components.CdModal;
 using CedarWeb.Client.Services;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
@@ -18,5 +19,6 @@ builder.Services.AddHttpClient<RoleApiClient>(client =>
 
 builder.Services.AddSingleton<CdMessageServiceOptions>();
 builder.Services.AddSingleton<CdMessageService>();
+builder.Services.AddSingleton<CdModalStackService>();
 
 await builder.Build().RunAsync();

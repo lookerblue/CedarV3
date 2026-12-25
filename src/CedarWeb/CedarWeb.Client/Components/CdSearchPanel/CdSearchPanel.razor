@@ -15,7 +15,7 @@
             <i class="bi bi-search" aria-hidden="true"></i>
             搜索
         </button>
-        <button type="button" class="btn btn-outline-light btn-sm">
+        <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
             重置
         </button>
@@ -61,6 +61,17 @@
 
     private async Task Search()
     {
+        await OnSearch.InvokeAsync(_conditions);
+    }
+
+    private async Task Reset()
+    {
+        _conditions.Clear();
+        if (Fields.Count > 0)
+        {
+            Add();
+        }
+
         await OnSearch.InvokeAsync(_conditions);
     }
 }

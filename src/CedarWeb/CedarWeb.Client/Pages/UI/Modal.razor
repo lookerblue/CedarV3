@@ -49,6 +49,22 @@
     </div>
 </div>
 
+<div class="card cd-card mb-3">
+    <div class="card-body">
+        <h6 class="card-title">模态堆叠（Stacking）</h6>
+        <p class="small text-muted mb-2">后打开的模态窗体显示在上层，关闭上层后恢复下层。堆叠期间只显示最上层遮罩，背景不会持续变深。选择不同尺寸组合进行演示。</p>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var preset in StackPresets)
+            {
+                var current = preset;
+                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => OpenStack(current)">
+                    @current.Label
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
 <div class="card cd-card">
     <div class="card-body">
         <h6 class="card-title">组合示例</h6>
@@ -78,8 +94,48 @@
     </CdModal>
 }
 
+@if (stackLayer >= 1 && stackPreset is not null)
+{
+    <CdModal Title="@StackTitle(0)" OnClose="CloseStack" Size="@stackPreset.Sizes[0]">
+        <p>当前是第 1 层模态窗体，尺寸：@SizeLabel(stackPreset.Sizes[0])。</p>
+        @if (stackPreset.Sizes.Length > 1)
+        {
+            <button type="button" class="btn btn-primary btn-sm" @onclick="OpenNextStackLayer">打开第 2 层</button>
+        }
+    </CdModal>
+}
+
+@if (stackLayer >= 2 && stackPreset is not null && stackPreset.Sizes.Length > 1)
+{
+    <CdModal Title="@StackTitle(1)" OnClose="() => stackLayer = 1" Size="@stackPreset.Sizes[1]">
+        <p>当前是第 2 层模态窗体，尺寸：@SizeLabel(stackPreset.Sizes[1])。</p>
+        @if (stackPreset.Sizes.Length > 2)
+        {
+            <button type="button" class="btn btn-primary btn-sm" @onclick="OpenNextStackLayer">打开第 3 层</button>
+        }
+    </CdModal>
+}
+
+@if (stackLayer >= 3 && stackPreset is not null && stackPreset.Sizes.Length > 2)
+{
+    <CdModal Title="@StackTitle(2)" OnClose="() => stackLayer = 2" Size="@stackPreset.Sizes[2]">
+        <p>当前是第 3 层模态窗体，尺寸：@SizeLabel(stackPreset.Sizes[2])。</p>
+    </CdModal>
+}
+
 @code {
     private Demo? demo;
+    private int stackLayer;
+    private StackDemoPreset? stackPreset;
+
+    private static readonly StackDemoPreset[] StackPresets = new[]
+    {
+        new StackDemoPreset("Medium → Small → Small", new[] { CdModalSize.Medium, CdModalSize.Small, CdModalSize.Small }),
+        new StackDemoPreset("Small → Medium → Large", new[] { CdModalSize.Small, CdModalSize.Medium, CdModalSize.Large }),
+        new StackDemoPreset("Medium → Large → ExtraLarge", new[] { CdModalSize.Medium, CdModalSize.Large, CdModalSize.ExtraLarge }),
+        new StackDemoPreset("ExtraLarge → Small", new[] { CdModalSize.ExtraLarge, CdModalSize.Small }),
+        new StackDemoPreset("Small → Large → ExtraLarge", new[] { CdModalSize.Small, CdModalSize.Large, CdModalSize.ExtraLarge }),
+    };
 
     private void Open(DemoKind kind)
     {
@@ -101,6 +157,42 @@
     }
 
     private void Close() => demo = null;
+
+    private void OpenStack(StackDemoPreset preset)
+    {
+        stackPreset = preset;
+        stackLayer = 1;
+    }
+
+    private void OpenNextStackLayer()
+    {
+        if (stackPreset is null || stackLayer >= stackPreset.Sizes.Length)
+        {
+            return;
+        }
+
+        stackLayer++;
+    }
+
+    private void CloseStack()
+    {
+        stackLayer = 0;
+        stackPreset = null;
+    }
+
+    private string StackTitle(int index)
+        => stackPreset is null
+            ? "模态堆叠"
+            : $"模态堆叠 - 第 {index + 1} 层（{SizeLabel(stackPreset.Sizes[index])}）";
+
+    private static string SizeLabel(CdModalSize size) => size switch
+    {
+        CdModalSize.Small => "Small",
+        CdModalSize.Medium => "Medium",
+        CdModalSize.Large => "Large",
+        CdModalSize.ExtraLarge => "ExtraLarge",
+        _ => size.ToString(),
+    };
 
     private enum DemoKind
     {
@@ -125,4 +217,6 @@
         bool Scrollable,
         CdModalSize Size,
         bool Long);
+
+    private sealed record StackDemoPreset(string Label, CdModalSize[] Sizes);
 }

@@ -1,5 +1,11 @@
-<div class="modal-backdrop fade show"></div>
-<div class="modal fade show" tabindex="-1" aria-modal="true" role="dialog" @onclick="HandleBackdropClick">
+@implements IDisposable
+
+@if (IsTopMost)
+{
+    <div class="modal-backdrop fade show" style="z-index: @BackdropZIndex"></div>
+}
+
+<div class="modal fade show" style="z-index: @ModalZIndex" tabindex="-1" aria-modal="true" role="dialog" @onclick="HandleBackdropClick">
     <div class="modal-dialog @DialogClasses" @onclick:stopPropagation>
         <div class="modal-content">
             <div class="modal-header">
@@ -14,6 +20,8 @@
 </div>
 
 @code {
+    [Inject] private CdModalStackService Stack { get; set; } = default!;
+
     [Parameter] public string? Title { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -21,6 +29,36 @@
     [Parameter] public bool Centered { get; set; } = true;
     [Parameter] public bool Scrollable { get; set; } = true;
     [Parameter] public CdModalSize Size { get; set; } = CdModalSize.Medium;
+
+    private int _stackLevel;
+    private bool _stackRegistered;
+
+    private bool IsTopMost => _stackRegistered && Stack.IsTop(_stackLevel);
+
+    private int BackdropZIndex => 1050 + _stackLevel * 10;
+    private int ModalZIndex => 1055 + _stackLevel * 10;
+
+    protected override void OnInitialized()
+    {
+        _stackLevel = Stack.Register();
+        _stackRegistered = true;
+        Stack.Changed += OnStackChanged;
+    }
+
+    private void OnStackChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (_stackRegistered)
+        {
+            Stack.Changed -= OnStackChanged;
+            Stack.Unregister(_stackLevel);
+            _stackRegistered = false;
+        }
+    }
 
     private string DialogClasses
     {

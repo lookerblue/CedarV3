@@ -1,0 +1,120 @@
+@inherits CdCrudListPageBase<RoleAdminListItemDto>
+
+@using CedarWeb.Client.Components.CdCrud
+@using CedarWeb.Client.Components.CdDataGrid
+@using CedarWeb.Client.Components.CdSearchPanel
+@using CedarWeb.Client.Models
+@using CedarWeb.Client.Services
+
+@inject RoleApiClient Api
+
+<div class="cd-admin-list" @ref="RootRef">
+    <div class="cd-admin-list-toolbar mb-2">
+        <span class="small text-muted">已选 @_selectedRoleIds.Count 项</span>
+    </div>
+
+    <div class="cd-admin-list-search mb-2">
+        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
+    </div>
+
+    <div class="cd-admin-list-grid mb-1">
+        <CdDataGrid Items="Items"
+                    Height="100%"
+                    RowKey="@(r => r.Id)"
+                    SortField="@SortBy"
+                    SortDescending="@SortDescending"
+                    OnSortChanged="OnSortChangedAsync"
+                    PersistSelection="true"
+                    SelectedKeys="@_selectedRoleKeys"
+                    SelectedKeysChanged="OnSelectedKeysChanged"
+                    RowHover="false"
+                    Small="true">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
+                <CellTemplate>@context.Name</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="用户数量">
+                <CellTemplate>@context.UserCount</CellTemplate>
+            </CdDataGridColumn>
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色ID" SortBy="r => r.Id">
+                <CellTemplate>@context.Id</CellTemplate>
+            </CdDataGridColumn>
+        </CdDataGrid>
+        @if (Loading)
+        {
+            <div class="cd-admin-list-overlay">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中…</span>
+                </div>
+            </div>
+        }
+        @if (Error is not null)
+        {
+            <div class="cd-admin-list-overlay cd-admin-list-overlay--error">
+                <div class="alert alert-danger mb-0">@Error</div>
+            </div>
+        }
+    </div>
+
+    <div class="cd-admin-list-pager mt-2 mb-2">
+        <CdPaginator Page="CurrentPage"
+                     PageChanged="OnPageChangedAsync"
+                     PageSize="PageSize"
+                     PageSizeChanged="OnPageSizeChangedAsync"
+                     TotalCount="TotalCount"
+                     Bold="false"
+                     ShowFirstLast="false"
+                     Small="true" />
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyCollection<string>? ExcludeRoleIds { get; set; }
+    [Parameter] public Action<IReadOnlyCollection<RoleAdminListItemDto>>? OnSelectionChanged { get; set; }
+
+    private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
+    {
+        new CdSearchField("角色名", "name", CdSearchFieldType.String),
+        new CdSearchField("角色ID", "id", CdSearchFieldType.Guid),
+    };
+
+    private HashSet<string> _selectedRoleIds = new(StringComparer.Ordinal);
+    private IReadOnlyCollection<object> _selectedRoleKeys = Array.Empty<object>();
+    private readonly Dictionary<string, RoleAdminListItemDto> _knownRoles = new(StringComparer.Ordinal);
+
+    protected override string EntityName => "角色";
+
+    protected override string GetItemId(RoleAdminListItemDto item) => item.Id;
+
+    protected override async Task<PagedResult<RoleAdminListItemDto>> LoadPageAsync(
+        string? filters,
+        int page,
+        int pageSize,
+        string? sortBy,
+        bool sortDesc)
+    {
+        var result = await Api.GetRolesAsync(filters, page, pageSize, sortBy, sortDesc, ExcludeRoleIds);
+        foreach (var role in result.Items)
+        {
+            _knownRoles[role.Id] = role;
+        }
+
+        return result;
+    }
+
+    protected override Task BatchDeleteAsync(IReadOnlyList<string> ids)
+        => throw new NotSupportedException("角色选择列表不支持批量删除。");
+
+    private void OnSelectedKeysChanged(IReadOnlyCollection<object> keys)
+    {
+        _selectedRoleIds = keys.OfType<string>().ToHashSet(StringComparer.Ordinal);
+        _selectedRoleKeys = _selectedRoleIds.Cast<object>().ToList();
+        StateHasChanged();
+
+        var selectedRoles = _selectedRoleIds
+            .Select(id => _knownRoles.GetValueOrDefault(id))
+            .Where(role => role is not null)
+            .Cast<RoleAdminListItemDto>()
+            .ToList();
+        OnSelectionChanged?.Invoke(selectedRoles);
+    }
+}
