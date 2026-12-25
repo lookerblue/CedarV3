@@ -20,11 +20,13 @@
                     </div>
                 </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
-                <i class="bi bi-check-lg"></i>
-                保存
-            </button>
-            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+            <div class="d-flex justify-content-center gap-2 pt-2 mt-3">
+                <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
+                    <i class="bi bi-check-lg"></i>
+                    保存
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+            </div>          
         </EditForm>
     </div>
 </div>
