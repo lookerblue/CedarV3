@@ -64,7 +64,7 @@
                         SelectedItemsChanged="OnSelectedItemsChanged"
                         RowHover="false"
                         Small="true">
-                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="操作" Frozen CellClass="text-center" Width="100px">
                     <CellTemplate>
                         <a class="btn btn-outline-light btn-xs px-3"
                            href="@EditRoleHref(context.Id)"
@@ -74,6 +74,12 @@
                            aria-label="编辑角色">
                             <i class="bi bi-pencil"></i>
                         </a>
+                        <button type="button" class="btn btn-outline-light btn-xs px-3 ms-1"
+                                @onclick="() => OpenUserSelection(context)"
+                                title="选择用户"
+                                aria-label="选择用户">
+                            <i class="bi bi-people"></i>
+                        </button>
                     </CellTemplate>
                 </CdDataGridColumn>
                 <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
@@ -127,6 +133,14 @@
         </CdModal>
     }
 
+    @if (selectingUsersRole is not null)
+    {
+        <UserListDialog RoleId="@selectingUsersRole.Id"
+                        RoleName="@selectingUsersRole.Name"
+                        OnSaved="OnUserSelectionSaved"
+                        OnClosed="CloseUserSelection" />
+    }
+
     <CdMessageHost />
 </div>
 
@@ -153,4 +167,22 @@
         => Api.BatchDeleteRolesAsync(ids);
 
     private static string EditRoleHref(string id) => $"Admin/Roles/{id}/Edit";
+
+    private RoleAdminListItemDto? selectingUsersRole;
+
+    private void OpenUserSelection(RoleAdminListItemDto role)
+    {
+        selectingUsersRole = role;
+    }
+
+    private void CloseUserSelection()
+    {
+        selectingUsersRole = null;
+    }
+
+    private async Task OnUserSelectionSaved()
+    {
+        selectingUsersRole = null;
+        await LoadAsync();
+    }
 }

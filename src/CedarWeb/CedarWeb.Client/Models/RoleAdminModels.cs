@@ -16,6 +16,16 @@ public sealed class RoleDetailsDto
     public int UserCount { get; set; }
 }
 
+public sealed class RoleUsersDto
+{
+    public IReadOnlyList<string> UserIds { get; set; } = Array.Empty<string>();
+}
+
+public sealed class UpdateRoleUsersRequest
+{
+    public IReadOnlyList<string> UserIds { get; set; } = Array.Empty<string>();
+}
+
 public sealed class CreateRoleRequest
 {
     [Required(ErrorMessage = "请输入角色名")]

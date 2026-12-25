@@ -50,6 +50,14 @@ public sealed class RoleApiClient(HttpClient http) : ApiClientBase(http)
             ?? throw new ApiException("返回数据为空");
     }
 
+    public async Task<IReadOnlyList<string>> GetRoleUserIdsAsync(string id, CancellationToken ct = default)
+    {
+        using var response = await Http.GetAsync($"api/roles/{Uri.EscapeDataString(id)}/users", ct);
+        await EnsureSuccessAsync(response, ct);
+        var dto = await response.Content.ReadFromJsonAsync<RoleUsersDto>(JsonOptions, ct);
+        return dto?.UserIds ?? Array.Empty<string>();
+    }
+
     public async Task<RoleDetailsDto> CreateRoleAsync(CreateRoleRequest request, CancellationToken ct = default)
     {
         using var response = await Http.PostAsJsonAsync("api/roles", request, JsonOptions, ct);
@@ -70,6 +78,21 @@ public sealed class RoleApiClient(HttpClient http) : ApiClientBase(http)
     {
         using var response = await Http.DeleteAsync($"api/roles/{Uri.EscapeDataString(id)}", ct);
         await EnsureSuccessAsync(response, ct);
+    }
+
+    public async Task<RoleDetailsDto> UpdateRoleUsersAsync(
+        string id,
+        IReadOnlyList<string> userIds,
+        CancellationToken ct = default)
+    {
+        using var response = await Http.PutAsJsonAsync(
+            $"api/roles/{Uri.EscapeDataString(id)}/users",
+            new UpdateRoleUsersRequest { UserIds = userIds },
+            JsonOptions,
+            ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<RoleDetailsDto>(JsonOptions, ct)
+            ?? throw new ApiException("返回数据为空");
     }
 
     public async Task BatchDeleteRolesAsync(IReadOnlyList<string> ids, CancellationToken ct = default)

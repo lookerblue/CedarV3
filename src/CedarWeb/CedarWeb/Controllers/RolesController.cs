@@ -71,6 +71,98 @@ public sealed class RolesController(RoleManager<IdentityRole> roleManager, Appli
         return role is null ? NotFound() : Ok(await ToDetailsDto(role));
     }
 
+    [HttpGet("{id}/users")]
+    public async Task<ActionResult<RoleUsersDto>> GetRoleUsers(string id)
+    {
+        var role = await roleManager.FindByIdAsync(id);
+        if (role is null)
+        {
+            return NotFound();
+        }
+
+        var userIds = await db.UserRoles.AsNoTracking()
+            .Where(ur => ur.RoleId == role.Id)
+            .Select(ur => ur.UserId)
+            .ToListAsync();
+
+        return Ok(new RoleUsersDto { UserIds = userIds });
+    }
+
+    [HttpPut("{id}/users")]
+    public async Task<ActionResult<RoleDetailsDto>> UpdateRoleUsers(string id, UpdateRoleUsersRequest request)
+    {
+        var role = await roleManager.FindByIdAsync(id);
+        if (role is null)
+        {
+            return NotFound();
+        }
+
+        var targetIds = (request.UserIds ?? Array.Empty<string>())
+            .Where(userId => !string.IsNullOrWhiteSpace(userId))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (targetIds.Count == 0 &&
+            string.Equals(role.Name, IdentitySeeder.AdministratorRole, StringComparison.Ordinal))
+        {
+            return BadRequest(new ApiErrorResult { Message = "不能移除最后一个管理员" });
+        }
+
+        var existingUserIds = await db.Users.AsNoTracking()
+            .Where(user => targetIds.Contains(user.Id))
+            .Select(user => user.Id)
+            .ToListAsync();
+        var missingUserIds = targetIds.Except(existingUserIds, StringComparer.Ordinal).ToList();
+        if (missingUserIds.Count > 0)
+        {
+            return BadRequest(new ApiErrorResult
+            {
+                Message = "不存在的用户：" + string.Join("、", missingUserIds),
+            });
+        }
+
+        var currentIds = await db.UserRoles.AsNoTracking()
+            .Where(ur => ur.RoleId == role.Id)
+            .Select(ur => ur.UserId)
+            .ToListAsync();
+        var toAdd = targetIds.Except(currentIds, StringComparer.Ordinal).ToList();
+        var toRemove = currentIds.Except(targetIds, StringComparer.Ordinal).ToList();
+
+        if (toAdd.Count > 0 || toRemove.Count > 0)
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            try
+            {
+                if (toRemove.Count > 0)
+                {
+                    var rows = await db.UserRoles
+                        .Where(ur => ur.RoleId == role.Id && toRemove.Contains(ur.UserId))
+                        .ToListAsync();
+                    db.UserRoles.RemoveRange(rows);
+                }
+
+                foreach (var userId in toAdd)
+                {
+                    db.UserRoles.Add(new IdentityUserRole<string>
+                    {
+                        UserId = userId,
+                        RoleId = role.Id,
+                    });
+                }
+
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        return Ok(await ToDetailsDto(role));
+    }
+
     [HttpPost]
     public async Task<ActionResult<RoleDetailsDto>> Create(CreateRoleRequest request)
     {

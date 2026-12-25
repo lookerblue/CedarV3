@@ -93,6 +93,7 @@ else
     private ElementReference _bodyRef;
     private IReadOnlyList<TItem>? _lastItems;
     private IReadOnlyList<TItem>? _lastSelectedItems;
+    private IReadOnlyCollection<object>? _lastSelectedKeys;
     private bool _ready;
     private bool _jsInitialized;
     private IJSObjectReference? _module;
@@ -119,6 +120,12 @@ else
     // Selection notifications (fires with the current page's selected items).
     [Parameter] public Action<IReadOnlyList<TItem>>? SelectedItemsChanged { get; set; }
 
+    // Optional cross-page selection. When enabled, selection is kept while the
+    // current page changes and notifications carry the complete key set.
+    [Parameter] public bool PersistSelection { get; set; }
+    [Parameter] public IReadOnlyCollection<object>? SelectedKeys { get; set; }
+    [Parameter] public Action<IReadOnlyCollection<object>>? SelectedKeysChanged { get; set; }
+
     private IReadOnlyList<TItem> VisibleItems => Items ?? Array.Empty<TItem>();
 
     private int TotalColumns => _columns.Count + (AllowSelection ? 1 : 0);
@@ -133,6 +140,30 @@ else
 
     protected override void OnParametersSet()
     {
+        if (PersistSelection)
+        {
+            if (!ReferenceEquals(_lastItems, Items))
+            {
+                _lastItems = Items;
+            }
+
+            if (!ReferenceEquals(_lastSelectedKeys, SelectedKeys))
+            {
+                _lastSelectedKeys = SelectedKeys;
+                _selectedKeys.Clear();
+                if (SelectedKeys is not null)
+                {
+                    foreach (var key in SelectedKeys)
+                    {
+                        _selectedKeys.Add(key);
+                    }
+                }
+            }
+
+            _lastSelectedItems = SelectedItems;
+            return;
+        }
+
         var itemsChanged = !ReferenceEquals(_lastItems, Items);
         var selectedItemsChanged = !ReferenceEquals(_lastSelectedItems, SelectedItems);
 
@@ -285,6 +316,12 @@ else
 
     private void NotifySelection()
     {
+        if (PersistSelection && SelectedKeysChanged is not null)
+        {
+            SelectedKeysChanged(_selectedKeys.ToList());
+            return;
+        }
+
         if (SelectedItemsChanged is null)
         {
             return;
