@@ -37,14 +37,6 @@ public sealed class UserApiClient(HttpClient http)
             ?? new PagedResult<UserListItemDto>();
     }
 
-    public async Task<IReadOnlyList<RoleItemDto>> GetRolesAsync(CancellationToken ct = default)
-    {
-        using var response = await http.GetAsync("api/users/roles", ct);
-        await EnsureSuccessAsync(response, ct);
-        return await response.Content.ReadFromJsonAsync<List<RoleItemDto>>(JsonOptions, ct)
-            ?? new List<RoleItemDto>();
-    }
-
     public async Task<UserDetailsDto> GetUserAsync(string id, CancellationToken ct = default)
     {
         using var response = await http.GetAsync($"api/users/{Uri.EscapeDataString(id)}", ct);

@@ -1,0 +1,156 @@
+@page "/Admin/Roles"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inherits CdCrudListPageBase<RoleAdminListItemDto>
+
+@inject RoleApiClient Api
+
+<PageTitle>角色管理</PageTitle>
+
+<div class="cd-admin-list" @ref="RootRef">
+
+    <h5 class="mb-3">角色管理</h5>
+
+    <div class="cd-admin-list-toolbar mb-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a class="btn btn-primary btn-sm"
+               href="Admin/Roles/Create"
+               data-cd-modal-link="create"
+               title="新建角色（Ctrl/⌘+单击在新标签页打开）"
+               aria-label="新建角色">
+                <i class="bi bi-plus-lg"></i>
+            </a>
+
+            @if (SelectedItems.Count > 0)
+            {
+                <CdPopConfirm OnConfirm="DeleteSelectedAsync"
+                              Title="批量删除角色"
+                              Message="@BatchDeleteMessage"
+                              ConfirmText="删除"
+                              ConfirmButtonClass="btn btn-danger btn-sm"
+                              TriggerClass="btn btn-outline-light btn-sm ms-3">
+                    <i class="bi bi-trash3 text-danger"></i>
+                    <span class="visually-hidden">批量删除所选角色</span>
+                </CdPopConfirm>
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline-light btn-sm ms-3"
+                        @onclick="ShowBatchDeleteSelectionMessage"
+                        title="批量删除所选角色"
+                        aria-label="批量删除所选角色">
+                    <i class="bi bi-trash3 text-danger"></i>
+                </button>
+            }
+
+            @if (SelectedItems.Count > 0)
+            {
+                <span class="small text-muted">已选 @SelectedItems.Count 项</span>
+            }
+        </div>
+    </div>
+
+    <div class="cd-admin-list-search mb-2">
+        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
+    </div>
+
+    <div class="cd-admin-list-grid mb-1">
+        <CdDataGrid Items="Items"
+                        Height="100%"
+                        RowKey="@(r => r.Id)"
+                        SortField="@SortBy"
+                        SortDescending="@SortDescending"
+                        OnSortChanged="OnSortChangedAsync"
+                        SelectedItems="SelectedItems"
+                        SelectedItemsChanged="OnSelectedItemsChanged"
+                        RowHover="false"
+                        Small="true">
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
+                    <CellTemplate>
+                        <a class="btn btn-outline-light btn-xs px-3"
+                           href="@EditRoleHref(context.Id)"
+                           data-cd-modal-link="edit"
+                           data-item-id="@context.Id"
+                           title="编辑角色（Ctrl/⌘+单击在新标签页打开）"
+                           aria-label="编辑角色">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </CellTemplate>
+                </CdDataGridColumn>
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
+                    <CellTemplate>@context.Name</CellTemplate>
+                </CdDataGridColumn>
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="用户数量">
+                    <CellTemplate>@context.UserCount</CellTemplate>
+                </CdDataGridColumn>
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色ID" SortBy="r => r.Id">
+                    <CellTemplate>@context.Id</CellTemplate>
+                </CdDataGridColumn>
+            </CdDataGrid>
+        @if (Loading)
+        {
+            <div class="cd-admin-list-overlay">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中…</span>
+                </div>
+            </div>
+        }
+        @if (Error is not null)
+        {
+            <div class="cd-admin-list-overlay cd-admin-list-overlay--error">
+                <div class="alert alert-danger mb-0">@Error</div>
+            </div>
+        }
+    </div>
+
+    <div class="cd-admin-list-pager mt-2 mb-2">
+        <CdPaginator Page="CurrentPage"
+                     PageChanged="OnPageChangedAsync"
+                     PageSize="PageSize"
+                     PageSizeChanged="OnPageSizeChangedAsync"
+                     TotalCount="TotalCount"
+                     Bold="false"
+                     ShowFirstLast="false"
+                     Small="true" />
+    </div>
+
+    @if (EditingId is not null)
+    {
+        <CdModal Title="编辑角色" OnClose="CloseEditModal" Size="CdModalSize.Medium">
+            <RoleEditDialog Id="@(EditingId!)" OnSaved="CloseEditModal" OnDeleted="CloseEditModal" OnClosed="CloseEditModal" />
+        </CdModal>
+    }
+
+    @if (CreatingModal)
+    {
+        <CdModal Title="新建角色" OnClose="CloseCreateModal" Size="CdModalSize.Medium">
+            <RoleCreateDialog OnSaved="CloseCreateModal" OnClosed="CloseCreateModal" />
+        </CdModal>
+    }
+
+    <CdMessageHost />
+</div>
+
+@code {
+    private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
+    {
+        new CdSearchField("角色名", "name", CdSearchFieldType.String),
+        new CdSearchField("角色ID", "id", CdSearchFieldType.Guid),
+    };
+
+    protected override string EntityName => "角色";
+
+    protected override string GetItemId(RoleAdminListItemDto item) => item.Id;
+
+    protected override Task<PagedResult<RoleAdminListItemDto>> LoadPageAsync(
+        string? filters,
+        int page,
+        int pageSize,
+        string? sortBy,
+        bool sortDesc)
+        => Api.GetRolesAsync(filters, page, pageSize, sortBy, sortDesc);
+
+    protected override Task BatchDeleteAsync(IReadOnlyList<string> ids)
+        => Api.BatchDeleteRolesAsync(ids);
+
+    private static string EditRoleHref(string id) => $"Admin/Roles/{id}/Edit";
+}

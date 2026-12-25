@@ -1,0 +1,74 @@
+@inject RoleApiClient Api
+
+<div class="card cd-card">
+    <div class="card-body">
+        <EditForm Model="model" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            @if (error is not null)
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+            <h6 class="card-title">基本</h6>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label small">角色名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <div class="cd-field">
+                            <InputText @bind-Value="model.Name" class="form-control form-control-sm" />
+                            <CdValidationMessage For="() => model.Name" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
+                <i class="bi bi-check-lg"></i>
+                保存
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClosed { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private CreateRoleRequest model = new();
+    private string? error;
+    private bool submitting;
+
+    private async Task SaveAsync()
+    {
+        submitting = true;
+        error = null;
+        try
+        {
+            await Api.CreateRoleAsync(model);
+            if (OnSaved.HasDelegate)
+            {
+                await OnSaved.InvokeAsync();
+            }
+            else
+            {
+                await OnClosed.InvokeAsync();
+            }
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            error = "保存失败：" + ex.Message;
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await OnClosed.InvokeAsync();
+    }
+}

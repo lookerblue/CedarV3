@@ -1,8 +1,7 @@
-using System.Linq.Expressions;
-using System.Text.Json;
 using CedarWeb.Client.Components.CdSearchPanel;
 using CedarWeb.Client.Models;
 using CedarWeb.Data;
+using CedarWeb.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -37,11 +36,7 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
 
         query = ApplySort(query, sortBy, sortDesc);
 
-        var total = await query.CountAsync();
-        var users = await query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
+        var (users, total) = await query.ToPageAsync(page, pageSize);
 
         // 一次性查询当前页所有用户的角色，避免每个用户各查一次数据库（N+1）。
         var userIds = users.Select(u => u.Id).ToList();
@@ -80,17 +75,6 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
             Page = page,
             PageSize = pageSize,
         });
-    }
-
-    /// <summary>获取所有角色。</summary>
-    [HttpGet("roles")]
-    public async Task<ActionResult<IReadOnlyList<RoleItemDto>>> GetRoles()
-    {
-        var roles = await db.Roles.AsNoTracking()
-            .OrderBy(r => r.Name)
-            .Select(r => new RoleItemDto { Id = r.Id, Name = r.Name ?? "" })
-            .ToListAsync();
-        return Ok(roles);
     }
 
     /// <summary>根据 ID 获取单个用户。</summary>
@@ -448,35 +432,14 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
         return Ok(new { deletedCount = usersToDelete.Count });
     }
 
-    private static readonly JsonSerializerOptions FilterJsonOptions = new(JsonSerializerDefaults.Web);
-
     /// <summary>把 filters JSON 反序列化为过滤条件并逐条应用到查询。</summary>
     private static IQueryable<ApplicationUser> ApplyFilters(IQueryable<ApplicationUser> query, string? filters)
     {
-        if (string.IsNullOrWhiteSpace(filters))
-        {
-            return query;
-        }
-
-        List<CdSearchFilterDto>? list;
-        try
-        {
-            list = JsonSerializer.Deserialize<List<CdSearchFilterDto>>(filters, FilterJsonOptions);
-        }
-        catch
-        {
-            return query;
-        }
-
-        if (list is null)
-        {
-            return query;
-        }
-
-        foreach (var f in list)
+        foreach (var f in CdQueryableExtensions.ParseSearchFilters(filters))
         {
             query = ApplyFilter(query, f);
         }
+
         return query;
     }
 
@@ -488,66 +451,15 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
 
         return field switch
         {
-            "username" => ApplyString(query, u => u.UserName, op, f.Value),
-            "email" => ApplyString(query, u => u.Email, op, f.Value),
-            "phonenumber" => ApplyString(query, u => u.PhoneNumber, op, f.Value),
-            "id" => ApplyString(query, u => u.Id, op, f.Value),
-            "emailconfirmed" => ApplyBool(query, u => u.EmailConfirmed, op),
-            "lockoutenabled" => ApplyBool(query, u => u.LockoutEnabled, op),
+            "username" => query.ApplyStringFilter(u => u.UserName, op, f.Value),
+            "email" => query.ApplyStringFilter(u => u.Email, op, f.Value),
+            "phonenumber" => query.ApplyStringFilter(u => u.PhoneNumber, op, f.Value),
+            "id" => query.ApplyStringFilter(u => u.Id, op, f.Value),
+            "emailconfirmed" => query.ApplyBoolFilter(u => u.EmailConfirmed, op),
+            "lockoutenabled" => query.ApplyBoolFilter(u => u.LockoutEnabled, op),
             "lockoutend" => ApplyDate(query, op, f.Value, f.Start, f.End),
             _ => query,
         };
-    }
-
-    /// <summary>对字符串字段应用包含/等于/不等于等过滤。</summary>
-    private static IQueryable<ApplicationUser> ApplyString(
-        IQueryable<ApplicationUser> query,
-        Expression<Func<ApplicationUser, string?>> selector,
-        string op,
-        string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return query;
-        }
-
-        var containsMethod = typeof(string).GetMethod(nameof(string.Contains), new[] { typeof(string) })!;
-        var param = selector.Parameters[0];
-        var prop = selector.Body;
-        var coalesced = Expression.Coalesce(prop, Expression.Constant(string.Empty, typeof(string)));
-        var contains = Expression.Call(coalesced, containsMethod, Expression.Constant(value, typeof(string)));
-
-        Expression<Func<ApplicationUser, bool>>? predicate = op switch
-        {
-            "contains" => Expression.Lambda<Func<ApplicationUser, bool>>(contains, param),
-            "notcontains" => Expression.Lambda<Func<ApplicationUser, bool>>(Expression.Not(contains), param),
-            "eq" => Expression.Lambda<Func<ApplicationUser, bool>>(
-                Expression.Equal(prop, Expression.Constant(value, typeof(string))), param),
-            "noteq" => Expression.Lambda<Func<ApplicationUser, bool>>(
-                Expression.NotEqual(prop, Expression.Constant(value, typeof(string))), param),
-            _ => null,
-        };
-
-        return predicate is null ? query : query.Where(predicate);
-    }
-
-    /// <summary>对布尔字段应用“是/否”过滤。</summary>
-    private static IQueryable<ApplicationUser> ApplyBool(
-        IQueryable<ApplicationUser> query,
-        Expression<Func<ApplicationUser, bool>> selector,
-        string op)
-    {
-        var param = selector.Parameters[0];
-        var prop = selector.Body;
-
-        Expression<Func<ApplicationUser, bool>>? predicate = op switch
-        {
-            "istrue" => Expression.Lambda<Func<ApplicationUser, bool>>(prop, param),
-            "isfalse" => Expression.Lambda<Func<ApplicationUser, bool>>(Expression.Not(prop), param),
-            _ => null,
-        };
-
-        return predicate is null ? query : query.Where(predicate);
     }
 
     /// <summary>对锁定结束时间字段应用“早于/晚于/范围”过滤。</summary>

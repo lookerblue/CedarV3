@@ -1,4 +1,5 @@
 @inject UserApiClient Api
+@inject RoleApiClient RoleApi
 
 @if (loading)
 {
@@ -150,7 +151,7 @@ else if (model is not null)
         try
         {
             var userTask = Api.GetUserAsync(Id);
-            var rolesTask = Api.GetRolesAsync();
+            var rolesTask = RoleApi.GetRoleOptionsAsync();
             var user = await userTask;
             roles = await rolesTask;
             var userRoleNames = new HashSet<string>(user.Roles ?? Array.Empty<string>(), StringComparer.Ordinal);

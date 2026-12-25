@@ -1,4 +1,5 @@
 @inject UserApiClient Api
+@inject RoleApiClient RoleApi
 @using System.Security.Cryptography
 
 <div class="card cd-card">
@@ -89,7 +90,7 @@
     {
         try
         {
-            roles = await Api.GetRolesAsync();
+            roles = await RoleApi.GetRoleOptionsAsync();
         }
         catch (ApiException ex)
         {

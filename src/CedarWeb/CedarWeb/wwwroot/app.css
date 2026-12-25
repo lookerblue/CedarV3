@@ -46,3 +46,41 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/* Shared layout for admin CRUD list pages. */
+.cd-admin-list {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.cd-admin-list-toolbar {
+    flex: 0 0 auto;
+}
+
+.cd-admin-list-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+}
+
+.cd-admin-list-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    z-index: 10;
+}
+
+.cd-admin-list-overlay--error {
+    align-items: flex-start;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.cd-admin-list-pager {
+    flex: 0 0 auto;
+}
