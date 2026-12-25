@@ -16,6 +16,7 @@
                                 <label class="cd-grid-check-label">
                                     <input type="checkbox" class="form-check-input cd-grid-check"
                                            checked="@AllSelected"
+                                           disabled="@(!HasSelectableVisibleItems)"
                                            @onchange="OnSelectAllChange" />
                                 </label>
                             </th>
@@ -55,14 +56,16 @@
                         @foreach (var item in VisibleItems)
                         {
                             var key = GetKey(item);
+                            var isIncluded = IsIncluded(item);
                             var isSelected = _selectedKeys.Contains(key);
-                            <tr class="@(isSelected ? "cd-grid-row--selected" : null)">
+                            <tr class="@RowClasses(isSelected, isIncluded)">
                                 @if (AllowSelection)
                                 {
                                     <td class="cd-grid-cell cd-grid-cell--select cd-grid-cell--frozen">
                                         <label class="cd-grid-check-label">
                                             <input type="checkbox" class="form-check-input cd-grid-check"
-                                                   checked="@isSelected"
+                                                   checked="@(isSelected || isIncluded)"
+                                                   disabled="@isIncluded"
                                                    @onchange="(e) => OnRowSelectChange(item, e)" />
                                         </label>
                                     </td>
@@ -94,6 +97,8 @@ else
     private IReadOnlyList<TItem>? _lastItems;
     private IReadOnlyList<TItem>? _lastSelectedItems;
     private IReadOnlyCollection<object>? _lastSelectedKeys;
+    private IReadOnlyCollection<object>? _lastIncludedKeys;
+    private readonly HashSet<object> _includedKeys = new();
     private bool _ready;
     private bool _jsInitialized;
     private IJSObjectReference? _module;
@@ -126,6 +131,10 @@ else
     [Parameter] public IReadOnlyCollection<object>? SelectedKeys { get; set; }
     [Parameter] public Action<IReadOnlyCollection<object>>? SelectedKeysChanged { get; set; }
 
+    // Keys already contained in the owning collection. These rows are shown
+    // checked but disabled and never become part of the selectable result.
+    [Parameter] public IReadOnlyCollection<object>? IncludedKeys { get; set; }
+
     private IReadOnlyList<TItem> VisibleItems => Items ?? Array.Empty<TItem>();
 
     private int TotalColumns => _columns.Count + (AllowSelection ? 1 : 0);
@@ -140,6 +149,19 @@ else
 
     protected override void OnParametersSet()
     {
+        if (!ReferenceEquals(_lastIncludedKeys, IncludedKeys))
+        {
+            _lastIncludedKeys = IncludedKeys;
+            _includedKeys.Clear();
+            if (IncludedKeys is not null)
+            {
+                foreach (var key in IncludedKeys)
+                {
+                    _includedKeys.Add(key);
+                }
+            }
+        }
+
         if (PersistSelection)
         {
             if (!ReferenceEquals(_lastItems, Items))
@@ -155,7 +177,10 @@ else
                 {
                     foreach (var key in SelectedKeys)
                     {
-                        _selectedKeys.Add(key);
+                        if (!_includedKeys.Contains(key))
+                        {
+                            _selectedKeys.Add(key);
+                        }
                     }
                 }
             }
@@ -185,7 +210,11 @@ else
             _selectedKeys.Clear();
             foreach (var item in SelectedItems)
             {
-                _selectedKeys.Add(GetKey(item));
+                var key = GetKey(item);
+                if (!_includedKeys.Contains(key))
+                {
+                    _selectedKeys.Add(key);
+                }
             }
         }
     }
@@ -276,24 +305,40 @@ else
         await OnSortChanged.InvokeAsync(new CdGridSortChangedEventArgs(field, desc));
     }
 
+    private bool IsIncluded(TItem item) => _includedKeys.Contains(GetKey(item));
+
+    private IEnumerable<TItem> SelectableVisibleItems
+        => VisibleItems.Where(item => !IsIncluded(item));
+
+    private bool HasSelectableVisibleItems => SelectableVisibleItems.Any();
+
     private bool AllSelected
-        => VisibleItems.Count > 0 && VisibleItems.All(i => _selectedKeys.Contains(GetKey(i)));
+        => HasSelectableVisibleItems
+            && SelectableVisibleItems.All(item => _selectedKeys.Contains(GetKey(item)));
+
+    private static string? RowClasses(bool isSelected, bool isIncluded)
+    {
+        if (isIncluded)
+        {
+            return "cd-grid-row--included";
+        }
+
+        return isSelected ? "cd-grid-row--selected" : null;
+    }
 
     private void OnSelectAllChange(ChangeEventArgs e)
     {
         var check = e.Value is bool b && b;
-        if (check)
+        foreach (var item in SelectableVisibleItems)
         {
-            foreach (var item in VisibleItems)
+            var key = GetKey(item);
+            if (check)
             {
-                _selectedKeys.Add(GetKey(item));
+                _selectedKeys.Add(key);
             }
-        }
-        else
-        {
-            foreach (var item in VisibleItems)
+            else
             {
-                _selectedKeys.Remove(GetKey(item));
+                _selectedKeys.Remove(key);
             }
         }
         NotifySelection();
@@ -301,6 +346,11 @@ else
 
     private void OnRowSelectChange(TItem item, ChangeEventArgs e)
     {
+        if (IsIncluded(item))
+        {
+            return;
+        }
+
         var check = e.Value is bool b && b;
         var key = GetKey(item);
         if (check)
@@ -318,7 +368,7 @@ else
     {
         if (PersistSelection && SelectedKeysChanged is not null)
         {
-            SelectedKeysChanged(_selectedKeys.ToList());
+            SelectedKeysChanged(_selectedKeys.Where(key => !_includedKeys.Contains(key)).ToList());
             return;
         }
 
@@ -326,7 +376,9 @@ else
         {
             return;
         }
-        var selected = VisibleItems.Where(i => _selectedKeys.Contains(GetKey(i))).ToList();
+        var selected = VisibleItems
+            .Where(item => !IsIncluded(item) && _selectedKeys.Contains(GetKey(item)))
+            .ToList();
         SelectedItemsChanged(selected);
     }
 

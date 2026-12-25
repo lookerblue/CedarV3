@@ -12,7 +12,6 @@ public sealed class RoleApiClient(HttpClient http) : ApiClientBase(http)
         int pageSize,
         string? sortBy = null,
         bool sortDesc = false,
-        IReadOnlyCollection<string>? excludeRoleIds = null,
         CancellationToken ct = default)
     {
         var url = new StringBuilder("api/roles?page=").Append(page).Append("&pageSize=").Append(pageSize);
@@ -27,10 +26,6 @@ public sealed class RoleApiClient(HttpClient http) : ApiClientBase(http)
             {
                 url.Append("&sortDesc=true");
             }
-        }
-        if (excludeRoleIds is { Count: > 0 })
-        {
-            url.Append("&excludeRoleIds=").Append(Uri.EscapeDataString(string.Join(",", excludeRoleIds)));
         }
 
         using var response = await Http.GetAsync(url.ToString(), ct);
