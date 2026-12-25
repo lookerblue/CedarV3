@@ -1,7 +1,7 @@
 .cd-message-host {
     position: fixed;
     inset: 0;
-    z-index: 1090;
+    z-index: 2000;
     pointer-events: none;
 }
 
