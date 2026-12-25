@@ -178,6 +178,7 @@
 @code {
     [Parameter] public bool SelectionMode { get; set; }
     [Parameter] public string? ExcludeRoleId { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? ExcludeUserIds { get; set; }
     [Parameter] public IReadOnlyCollection<string>? InitialSelectedUserIds { get; set; }
     [Parameter] public Action<IReadOnlyCollection<UserListItemDto>>? OnSelectionChanged { get; set; }
     [Parameter] public string? Class { get; set; }
@@ -221,7 +222,14 @@
         string? sortBy,
         bool sortDesc)
     {
-        var result = await Api.GetUsersAsync(filters, page, pageSize, sortBy, sortDesc, ExcludeRoleId);
+        var result = await Api.GetUsersAsync(
+            filters,
+            page,
+            pageSize,
+            sortBy,
+            sortDesc,
+            ExcludeRoleId,
+            ExcludeUserIds);
         foreach (var user in result.Items)
         {
             _knownUsers[user.Id] = user;

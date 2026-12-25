@@ -6,7 +6,8 @@
 
     <div style="height: 62vh; min-height: 320px;">
         <UserList SelectionMode="true"
-                  ExcludeRoleId="ExcludeRoleId"
+                  ExcludeRoleId="@ExcludeRoleId"
+                  ExcludeUserIds="@ExcludeUserIds"
                   OnSelectionChanged="OnUserSelectionChanged" />
     </div>
 
@@ -22,6 +23,7 @@
 @code {
     [Parameter] public string Title { get; set; } = "选择用户";
     [Parameter] public string? ExcludeRoleId { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? ExcludeUserIds { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<UserListItemDto>> OnSelected { get; set; }
     [Parameter] public EventCallback OnClosed { get; set; }
 

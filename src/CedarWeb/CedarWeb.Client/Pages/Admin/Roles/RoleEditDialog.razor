@@ -42,14 +42,14 @@ else if (model is not null)
                                     SelectedItems="selectedOwnedUsers"
                                     SelectedItemsChanged="OnOwnedUsersChanged"
                                     RowKey="@(u => u.Id)" Height="220px" Small="true" RowHover="false">
-                            <CdDataGridColumn TItem="RoleUserDto" Title="用户">
-                                <CellTemplate Context="user">
-                                    <div>@user.UserName</div>
-                                    @if (!string.IsNullOrWhiteSpace(user.Email))
-                                    {
-                                        <div class="small text-muted">@user.Email</div>
-                                    }
-                                </CellTemplate>
+                            <CdDataGridColumn TItem="RoleUserDto" Title="用户名">
+                                <CellTemplate Context="user">@user.UserName</CellTemplate>
+                            </CdDataGridColumn>
+                            <CdDataGridColumn TItem="RoleUserDto" Title="邮箱">
+                                <CellTemplate Context="user">@user.Email</CellTemplate>
+                            </CdDataGridColumn>
+                            <CdDataGridColumn TItem="RoleUserDto" Title="手机号">
+                                <CellTemplate Context="user">@user.PhoneNumber</CellTemplate>
                             </CdDataGridColumn>
                         </CdDataGrid>
                     </div>
@@ -90,6 +90,7 @@ else if (model is not null)
 {
     <UserListDialog Title="添加用户"
                     ExcludeRoleId="@Id"
+                    ExcludeUserIds="OwnedUserIds"
                     OnSelected="AddUsers"
                     OnClosed="CloseAddUsers" />
 }
@@ -144,6 +145,9 @@ else if (model is not null)
         selectedOwnedUsers = selected;
         StateHasChanged();
     }
+
+    private IReadOnlyCollection<string> OwnedUserIds
+        => ownedUsers.Select(user => user.Id).ToList();
 
     private void OpenAddUsers()
     {
