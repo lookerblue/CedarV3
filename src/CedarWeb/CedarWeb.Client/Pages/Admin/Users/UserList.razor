@@ -7,7 +7,6 @@
 @using CedarWeb.Client.Components.CdPopConfirm
 @using CedarWeb.Client.Components.CdSearchPanel
 @using CedarWeb.Client.Models
-@using CedarWeb.Client.Pages.Admin.Users
 @using CedarWeb.Client.Services
 
 @inject UserApiClient Api
@@ -178,12 +177,14 @@
 
 @code {
     [Parameter] public bool SelectionMode { get; set; }
+    [Parameter] public string? ExcludeRoleId { get; set; }
     [Parameter] public IReadOnlyCollection<string>? InitialSelectedUserIds { get; set; }
-    [Parameter] public Action<IReadOnlyCollection<string>>? OnSelectionChanged { get; set; }
+    [Parameter] public Action<IReadOnlyCollection<UserListItemDto>>? OnSelectionChanged { get; set; }
     [Parameter] public string? Class { get; set; }
 
     private HashSet<string> _selectedUserIds = new(StringComparer.Ordinal);
     private IReadOnlyCollection<object> _selectedUserKeys = Array.Empty<object>();
+    private readonly Dictionary<string, UserListItemDto> _knownUsers = new(StringComparer.Ordinal);
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {
@@ -213,13 +214,21 @@
 
     protected override string GetItemId(UserListItemDto item) => item.Id;
 
-    protected override Task<PagedResult<UserListItemDto>> LoadPageAsync(
+    protected override async Task<PagedResult<UserListItemDto>> LoadPageAsync(
         string? filters,
         int page,
         int pageSize,
         string? sortBy,
         bool sortDesc)
-        => Api.GetUsersAsync(filters, page, pageSize, sortBy, sortDesc);
+    {
+        var result = await Api.GetUsersAsync(filters, page, pageSize, sortBy, sortDesc, ExcludeRoleId);
+        foreach (var user in result.Items)
+        {
+            _knownUsers[user.Id] = user;
+        }
+
+        return result;
+    }
 
     protected override Task BatchDeleteAsync(IReadOnlyList<string> ids)
         => Api.BatchDeleteUsersAsync(ids);
@@ -229,7 +238,13 @@
         _selectedUserIds = keys.OfType<string>().ToHashSet(StringComparer.Ordinal);
         _selectedUserKeys = _selectedUserIds.Cast<object>().ToList();
         StateHasChanged();
-        OnSelectionChanged?.Invoke(_selectedUserIds.ToList());
+
+        var selectedUsers = _selectedUserIds
+            .Select(id => _knownUsers.GetValueOrDefault(id))
+            .Where(user => user is not null)
+            .Cast<UserListItemDto>()
+            .ToList();
+        OnSelectionChanged?.Invoke(selectedUsers);
     }
 
     private static string EditUserHref(string id) => $"Admin/Users/{id}/Edit";

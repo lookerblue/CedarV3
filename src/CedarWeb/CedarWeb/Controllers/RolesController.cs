@@ -19,13 +19,24 @@ public sealed class RolesController(RoleManager<IdentityRole> roleManager, Appli
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? sortBy = null,
-        [FromQuery] bool sortDesc = false)
+        [FromQuery] bool sortDesc = false,
+        [FromQuery] string? excludeRoleIds = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 1000);
 
         var query = db.Roles.AsNoTracking();
         query = ApplyFilters(query, filters);
+
+        var excludedIds = (excludeRoleIds ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (excludedIds.Count > 0)
+        {
+            query = query.Where(r => !excludedIds.Contains(r.Id));
+        }
+
         query = ApplySort(query, sortBy, sortDesc);
 
         var (roles, total) = await query.ToPageAsync(page, pageSize);
@@ -80,12 +91,25 @@ public sealed class RolesController(RoleManager<IdentityRole> roleManager, Appli
             return NotFound();
         }
 
-        var userIds = await db.UserRoles.AsNoTracking()
-            .Where(ur => ur.RoleId == role.Id)
-            .Select(ur => ur.UserId)
-            .ToListAsync();
+        var users = await (
+            from ur in db.UserRoles.AsNoTracking()
+            join u in db.Users.AsNoTracking() on ur.UserId equals u.Id
+            where ur.RoleId == role.Id
+            orderby u.UserName
+            select new RoleUserDto
+            {
+                Id = u.Id,
+                UserName = u.UserName,
+                Email = u.Email,
+                PhoneNumber = u.PhoneNumber,
+            }
+        ).ToListAsync();
 
-        return Ok(new RoleUsersDto { UserIds = userIds });
+        return Ok(new RoleUsersDto
+        {
+            UserIds = users.Select(user => user.Id).ToList(),
+            Users = users,
+        });
     }
 
     [HttpPut("{id}/users")]
