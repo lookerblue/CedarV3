@@ -1,4 +1,4 @@
-﻿@page "/Account/Manage/Passkeys"
+@page "/Account/Manage/Passkeys"
 
 @using CedarWeb.Data
 @using Microsoft.AspNetCore.Identity
@@ -60,7 +60,7 @@ else
 </form>
 
 @code {
-    private const int MaxPasskeyCount = 100;
+    private const int MaxPasskeyCount = 10;
 
     private ApplicationUser? user;
     private IList<UserPasskeyInfo>? currentPasskeys;
