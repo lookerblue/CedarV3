@@ -10,7 +10,7 @@
 
 <div class="cd-admin-list" @ref="RootRef">
     <div class="cd-admin-list-toolbar mb-2">
-        <span class="small text-muted">已选 @_selectedRoleIds.Count 项</span>
+        <span class="small text-muted">已包含 @_includedRoleIds.Count 个角色，新增选择 @_selectedRoleIds.Count 个角色</span>
     </div>
 
     <div class="cd-admin-list-search mb-2">
@@ -27,8 +27,17 @@
                     PersistSelection="true"
                     SelectedKeys="@_selectedRoleKeys"
                     SelectedKeysChanged="OnSelectedKeysChanged"
+                    IncludedKeys="@_includedRoleKeys"
                     RowHover="false"
                     Small="true">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="状态" Width="60px" Frozen HeaderClass="px-1 text-center" CellClass="px-1 text-center">
+                <CellTemplate>
+                    @if (IsIncluded(context))
+                    {
+                        <span class="badge text-bg-secondary">已包含</span>
+                    }
+                </CellTemplate>
+            </CdDataGridColumn>
             <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
                 <CellTemplate>@context.Name</CellTemplate>
             </CdDataGridColumn>
@@ -68,7 +77,7 @@
 </div>
 
 @code {
-    [Parameter] public IReadOnlyCollection<string>? ExcludeRoleIds { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? IncludedRoleIds { get; set; }
     [Parameter] public Action<IReadOnlyCollection<RoleAdminListItemDto>>? OnSelectionChanged { get; set; }
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
@@ -79,7 +88,17 @@
 
     private HashSet<string> _selectedRoleIds = new(StringComparer.Ordinal);
     private IReadOnlyCollection<object> _selectedRoleKeys = Array.Empty<object>();
+    private HashSet<string> _includedRoleIds = new(StringComparer.Ordinal);
+    private IReadOnlyCollection<object> _includedRoleKeys = Array.Empty<object>();
     private readonly Dictionary<string, RoleAdminListItemDto> _knownRoles = new(StringComparer.Ordinal);
+
+    protected override void OnParametersSet()
+    {
+        _includedRoleIds = IncludedRoleIds?.ToHashSet(StringComparer.Ordinal)
+            ?? new HashSet<string>(StringComparer.Ordinal);
+        _includedRoleKeys = _includedRoleIds.Cast<object>().ToList();
+        base.OnParametersSet();
+    }
 
     protected override string EntityName => "角色";
 
@@ -92,7 +111,7 @@
         string? sortBy,
         bool sortDesc)
     {
-        var result = await Api.GetRolesAsync(filters, page, pageSize, sortBy, sortDesc, ExcludeRoleIds);
+        var result = await Api.GetRolesAsync(filters, page, pageSize, sortBy, sortDesc);
         foreach (var role in result.Items)
         {
             _knownRoles[role.Id] = role;
@@ -103,6 +122,8 @@
 
     protected override Task BatchDeleteAsync(IReadOnlyList<string> ids)
         => throw new NotSupportedException("角色选择列表不支持批量删除。");
+
+    private bool IsIncluded(RoleAdminListItemDto role) => _includedRoleIds.Contains(role.Id);
 
     private void OnSelectedKeysChanged(IReadOnlyCollection<object> keys)
     {

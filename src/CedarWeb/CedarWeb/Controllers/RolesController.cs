@@ -19,24 +19,13 @@ public sealed class RolesController(RoleManager<IdentityRole> roleManager, Appli
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? sortBy = null,
-        [FromQuery] bool sortDesc = false,
-        [FromQuery] string? excludeRoleIds = null)
+        [FromQuery] bool sortDesc = false)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 1000);
 
         var query = db.Roles.AsNoTracking();
         query = ApplyFilters(query, filters);
-
-        var excludedIds = (excludeRoleIds ?? "")
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        if (excludedIds.Count > 0)
-        {
-            query = query.Where(r => !excludedIds.Contains(r.Id));
-        }
-
         query = ApplySort(query, sortBy, sortDesc);
 
         var (roles, total) = await query.ToPageAsync(page, pageSize);

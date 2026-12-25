@@ -137,6 +137,16 @@
     background-color: #e7f1ff;
 }
 
+/* Already-owned rows are readable and checked, but cannot be selected. */
+.cd-grid-table tbody tr.cd-grid-row--included td {
+    background-color: #f5f5f5;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.cd-grid-table tbody tr.cd-grid-row--included .cd-grid-check {
+    opacity: 0.7;
+}
+
 /* Row hover (opt-in via .cd-grid--row-hover; background-color so it also
    applies to sticky/frozen cells). */
 .cd-grid--row-hover tbody tr:hover td {

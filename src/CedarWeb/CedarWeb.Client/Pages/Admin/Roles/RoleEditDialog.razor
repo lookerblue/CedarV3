@@ -89,8 +89,7 @@ else if (model is not null)
 @if (addingUsers)
 {
     <UserListDialog Title="添加用户"
-                    ExcludeRoleId="@Id"
-                    ExcludeUserIds="OwnedUserIds"
+                    IncludedUserIds="@OwnedUserIds"
                     OnSelected="AddUsers"
                     OnClosed="CloseAddUsers" />
 }

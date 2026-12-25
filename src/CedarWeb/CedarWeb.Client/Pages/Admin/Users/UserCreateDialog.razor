@@ -83,7 +83,7 @@
 @if (addingRoles)
 {
     <RoleListDialog Title="添加角色"
-                    ExcludeRoleIds="OwnedRoleIds"
+                    IncludedRoleIds="@OwnedRoleIds"
                     OnSelected="AddRoles"
                     OnClosed="CloseAddRoles" />
 }

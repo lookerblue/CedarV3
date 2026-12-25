@@ -2,12 +2,11 @@
 @using CedarWeb.Client.Models
 
 <CdModal Title="@Title" OnClose="CloseAsync" Size="CdModalSize.ExtraLarge">
-    <p class="small text-muted mb-2">只显示当前角色尚未拥有的用户。</p>
+    <p class="small text-muted mb-2">当前角色已拥有的用户标记为“已包含”，不可在本次添加中选择。</p>
 
     <div style="height: 62vh; min-height: 320px;">
         <UserList SelectionMode="true"
-                  ExcludeRoleId="@ExcludeRoleId"
-                  ExcludeUserIds="@ExcludeUserIds"
+                  IncludedUserIds="@IncludedUserIds"
                   OnSelectionChanged="OnUserSelectionChanged" />
     </div>
 
@@ -22,8 +21,7 @@
 
 @code {
     [Parameter] public string Title { get; set; } = "选择用户";
-    [Parameter] public string? ExcludeRoleId { get; set; }
-    [Parameter] public IReadOnlyCollection<string>? ExcludeUserIds { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? IncludedUserIds { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<UserListItemDto>> OnSelected { get; set; }
     [Parameter] public EventCallback OnClosed { get; set; }
 
