@@ -13,7 +13,7 @@ namespace CedarWeb.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = IdentitySeeder.AdministratorRole)]
-public sealed class UsersController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, ApplicationDbContext db) : ControllerBase
+public sealed class UsersController(UserManager<ApplicationUser> userManager, ApplicationDbContext db) : ControllerBase
 {
     /// <summary>分页查询用户列表，支持结构化过滤与排序。</summary>
     /// <param name="filters">过滤条件 JSON（CdSearchFilterDto 数组）。</param>
@@ -29,8 +29,6 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         [FromQuery] string? sortBy = null,
         [FromQuery] bool sortDesc = false)
     {
-        //Thread.Sleep(5000); // 模拟延迟，方便前端测试 loading 效果
-
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 1000);
 
@@ -367,53 +365,6 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ro
         }
 
         return NoContent();
-    }
-
-    /// <summary>生成 200 条测试用户数据（供用户管理页测试使用）。</summary>
-    [HttpPost("test-data")]
-    public async Task<IActionResult> AddTestData()
-    {
-        const int count = 200;
-        var batch = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-        var created = 0;
-
-        if (!await roleManager.RoleExistsAsync(IdentitySeeder.UserRole))
-        {
-            await roleManager.CreateAsync(new IdentityRole(IdentitySeeder.UserRole));
-        }
-
-        var random = new Random();
-        for (var i = 1; i <= count; i++)
-        {
-            var email = $"demo{batch}_{i:D3}@example.com";
-            var user = new ApplicationUser
-            {
-                UserName = email,
-                Email = email,
-                EmailConfirmed = random.Next(4) != 0,
-                PhoneNumber = $"138{random.Next(0, 100000000):D8}",
-            };
-
-            var result = await userManager.CreateAsync(user);
-            if (!result.Succeeded)
-            {
-                continue;
-            }
-
-            if (i % 100 == 0)
-            {
-                await userManager.AddToRoleAsync(user, IdentitySeeder.AdministratorRole);
-                await userManager.AddToRoleAsync(user, IdentitySeeder.UserRole);
-            }
-            else if (i % 50 == 0)
-            {
-                await userManager.AddToRoleAsync(user, IdentitySeeder.UserRole);
-            }
-
-            created++;
-        }
-
-        return Ok(new { createdCount = created });
     }
 
     /// <summary>批量删除用户（事务保证原子性，全部成功或全部回滚）。</summary>

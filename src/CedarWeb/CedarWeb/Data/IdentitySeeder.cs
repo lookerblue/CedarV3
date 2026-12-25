@@ -5,7 +5,6 @@ namespace CedarWeb.Data;
 public static class IdentitySeeder
 {
     public const string AdministratorRole = "Administrator";
-    public const string UserRole = "User";
 
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, ILogger logger)
     {
