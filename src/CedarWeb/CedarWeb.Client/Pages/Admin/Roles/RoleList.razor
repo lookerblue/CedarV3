@@ -151,15 +151,15 @@
     {
         @if (EditingId is not null)
         {
-            <CdModal Title="编辑角色" OnClose="CloseEditModal" Size="CdModalSize.Large">
-                <RoleEditDialog Id="@(EditingId!)" OnSaved="CloseEditModalAndReloadAsync" OnDeleted="CloseEditModalAndReloadAsync" OnClosed="CloseEditModal" />
+            <CdModal Title="编辑角色" OnClose="RequestCloseEditModal" Size="CdModalSize.Large">
+                <RoleEditDialog @ref="editDialog" Id="@(EditingId!)" OnSaved="CloseEditModalAndReloadAsync" OnDeleted="CloseEditModalAndReloadAsync" OnClosed="CloseEditModal" />
             </CdModal>
         }
 
         @if (CreatingModal)
         {
-            <CdModal Title="新建角色" OnClose="CloseCreateModal" Size="CdModalSize.Medium">
-                <RoleCreateDialog OnSaved="CloseCreateModalAndReloadAsync" OnClosed="CloseCreateModal" />
+            <CdModal Title="新建角色" OnClose="RequestCloseCreateModal" Size="CdModalSize.Medium">
+                <RoleCreateDialog @ref="createDialog" OnSaved="CloseCreateModalAndReloadAsync" OnClosed="CloseCreateModal" />
             </CdModal>
         }
 
@@ -184,6 +184,8 @@
     private HashSet<string> _includedRoleIds = new(StringComparer.Ordinal);
     private IReadOnlyCollection<object> _includedRoleKeys = Array.Empty<object>();
     private readonly Dictionary<string, RoleAdminListItemDto> _knownRoles = new(StringComparer.Ordinal);
+    private RoleEditDialog? editDialog;
+    private RoleCreateDialog? createDialog;
 
     protected override void OnParametersSet()
     {
@@ -217,6 +219,28 @@
         => Api.BatchDeleteRolesAsync(ids);
 
     private bool IsIncluded(RoleAdminListItemDto role) => _includedRoleIds.Contains(role.Id);
+
+    private async Task RequestCloseEditModal()
+    {
+        if (editDialog is not null)
+        {
+            await editDialog.RequestCloseAsync();
+            return;
+        }
+
+        CloseEditModal();
+    }
+
+    private async Task RequestCloseCreateModal()
+    {
+        if (createDialog is not null)
+        {
+            await createDialog.RequestCloseAsync();
+            return;
+        }
+
+        CloseCreateModal();
+    }
 
     private void OnSelectedKeysChanged(IReadOnlyCollection<object> keys)
     {

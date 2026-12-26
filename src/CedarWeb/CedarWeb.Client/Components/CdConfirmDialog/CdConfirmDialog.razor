@@ -1,0 +1,33 @@
+@using CedarWeb.Client.Components.CdModal
+
+<CdModal Title="@Title" OnClose="CancelAsync" Size="CdModalSize.Small">
+    <p class="mb-0">@Message</p>
+    <div class="d-flex justify-content-center gap-2 mt-3">
+        <div class="cd-post-botton-area">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="ConfirmAsync">
+                <i class="bi bi-check-lg"></i>
+                @ConfirmText
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CancelAsync">@CancelText</button>
+        </div>
+    </div>
+</CdModal>
+
+@code {
+    [Parameter] public string Title { get; set; } = "未保存的更改";
+    [Parameter] public string Message { get; set; } = "存在尚未保存的数据，确定要离开吗？";
+    [Parameter] public string ConfirmText { get; set; } = "确定";
+    [Parameter] public string CancelText { get; set; } = "取消";
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private async Task ConfirmAsync()
+    {
+        await OnConfirm.InvokeAsync();
+    }
+
+    private async Task CancelAsync()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}
