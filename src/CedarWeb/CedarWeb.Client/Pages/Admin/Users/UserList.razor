@@ -57,7 +57,12 @@
     else
     {
         <div class="cd-admin-list-toolbar mb-2">
-            <span class="small text-muted">已包含 @_includedUserIds.Count 人，新增选择 @_selectedUserIds.Count 人</span>
+            <span class="small text-muted">已包含 @_includedUserIds.Count 人，新增
+                <span class="badge text-bg-primary">
+                    @_selectedUserIds.Count
+                </span>
+            人。
+            </span>
         </div>
     }
 
@@ -101,7 +106,7 @@
                     <CellTemplate>
                         @if (IsIncluded(context))
                         {
-                            <span class="badge text-bg-light">已包含</span>
+                            <span class="badge text-bg-secondary">已包含</span>
                         }
                     </CellTemplate>
                 </CdDataGridColumn>
@@ -156,7 +161,7 @@
         }
     </div>
 
-    <div class="cd-admin-list-pager mt-2 mb-2">
+    <div class="cd-admin-list-pager">
         <CdPaginator Page="CurrentPage"
                      PageChanged="OnPageChangedAsync"
                      PageSize="PageSize"

@@ -2,7 +2,7 @@
 @using CedarWeb.Client.Models
 
 <CdModal Title="@Title" OnClose="CloseAsync" Size="CdModalSize.ExtraLarge">
-    <p class="small text-muted mb-2">当前角色已拥有的用户标记为“已包含”，不可在本次添加中选择。</p>
+    @* <p class="small text-muted mb-2">当前角色已拥有的用户标记为“已包含”，不可在本次添加中选择。</p> *@
 
     <div style="height: 62vh; min-height: 320px;">
         <UserList SelectionMode="true"
@@ -10,12 +10,14 @@
                   OnSelectionChanged="OnUserSelectionChanged" />
     </div>
 
-    <div class="d-flex justify-content-end gap-2 mt-3">
-        <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
-        <button type="button" class="btn btn-primary btn-sm" @onclick="ConfirmAsync" disabled="@(_selectedUsers.Count == 0)">
-            <i class="bi bi-check-lg"></i>
-            确定
-        </button>
+    <div class="d-flex justify-content-center gap-2 mt-3">
+        <div class="cd-post-botton-area">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="ConfirmAsync" disabled="@(_selectedUsers.Count == 0)">
+                <i class="bi bi-check-lg"></i>
+                确定
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+        </div>
     </div>
 </CdModal>
 

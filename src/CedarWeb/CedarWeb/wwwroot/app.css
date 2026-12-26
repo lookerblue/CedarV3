@@ -47,7 +47,10 @@ h1:focus {
     text-align: start;
 }
 
-/* Shared layout for admin CRUD list pages. */
+/* --------------------------------------------------------------------------
+   Shared layout for admin CRUD list pages. 
+   增删改查页面共享布局
+   -------------------------------------------------------------------------- */
 .cd-admin-list {
     display: flex;
     flex-direction: column;
@@ -83,6 +86,7 @@ h1:focus {
 
 .cd-admin-list-pager {
     flex: 0 0 auto;
+    margin: 0.5rem 0;
 }
 
 .cd-admin-list-page {
@@ -96,4 +100,19 @@ h1:focus {
     flex: 1 1 auto;
     min-height: 0;
     height: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Post button area style
+   提交按钮区域样式
+   -------------------------------------------------------------------------- */
+.cd-post-botton-area {
+    --bs-bg-opacity: 0.75;
+    background-color: rgba(var(--bs-secondary-bg-rgb),var(--bs-bg-opacity)) !important;
+    padding: 0.75rem 5rem;
+    border-radius: 1rem;
+    display: flex;
+    justify-content: center; /* 水平居中 */
+    align-items: center; /* 垂直居中（可选） */
+    gap: 0.5rem;
 }

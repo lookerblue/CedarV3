@@ -10,7 +10,12 @@
 
 <div class="cd-admin-list" @ref="RootRef">
     <div class="cd-admin-list-toolbar mb-2">
-        <span class="small text-muted">已包含 @_includedRoleIds.Count 个角色，新增选择 @_selectedRoleIds.Count 个角色</span>
+        <span class="small text-muted">已包含 @_includedRoleIds.Count 个角色，新增
+            <span class="badge text-bg-primary">
+                @_selectedRoleIds.Count 
+            </span>
+            个角色。
+        </span>
     </div>
 
     <div class="cd-admin-list-search mb-2">
@@ -64,7 +69,7 @@
         }
     </div>
 
-    <div class="cd-admin-list-pager mt-2 mb-2">
+    <div class="cd-admin-list-pager">
         <CdPaginator Page="CurrentPage"
                      PageChanged="OnPageChangedAsync"
                      PageSize="PageSize"
