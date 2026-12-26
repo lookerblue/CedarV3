@@ -8,7 +8,7 @@
 }
 else if (loadError is not null)
 {
-    <div class="alert alert-danger">@loadError</div>
+    <div class="text-muted">加载失败，请查看提示消息。</div>
 }
 else if (model is not null)
 {
@@ -16,10 +16,6 @@ else if (model is not null)
         <div class="card-body">
             <EditForm Model="model" OnValidSubmit="SaveAsync">
                 <DataAnnotationsValidator />
-                @if (saveError is not null)
-                {
-                    <div class="alert alert-danger">@saveError</div>
-                }
                 <h6 class="card-title">基本</h6>
                 <div class="row">
                     <div class="col-md-6">
@@ -70,20 +66,20 @@ else if (model is not null)
     <div class="card cd-card">
         <div class="card-body">
             <h6 class="card-title">删除</h6>
-            @if (deleteError is not null)
-            {
-                <div class="alert alert-danger">@deleteError</div>
-            }
-            <CdPopConfirm OnConfirm="DeleteRoleAsync"
-                          Icon="bi bi-exclamation-triangle text-warning"
-                          Title="删除角色"
-                          Message="确定要删除该角色吗？此操作不可恢复。"
-                          ConfirmText="删除"
-                          ConfirmButtonClass="btn btn-danger btn-sm"
-                          TriggerClass="btn btn-danger btn-sm">
-                <i class="bi bi-trash3"></i>
-                删除角色
-            </CdPopConfirm>
+            <div class="row">
+                <div class="col-md-6">
+                    <CdPopConfirm OnConfirm="DeleteRoleAsync"
+                                  Icon="bi bi-exclamation-triangle text-warning"
+                                  Title="删除角色"
+                                  Message="确定要删除该角色吗？此操作不可恢复。"
+                                  ConfirmText="删除"
+                                  ConfirmButtonClass="btn btn-danger btn-sm"
+                                  TriggerClass="btn btn-danger btn-sm">
+                        <i class="bi bi-trash3"></i>
+                        删除角色
+                    </CdPopConfirm>
+                </div>
+            </div>
         </div>
     </div>
 }
@@ -111,8 +107,6 @@ else if (model is not null)
     private bool loading = true;
     private bool saving;
     private string? loadError;
-    private string? saveError;
-    private string? deleteError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -130,10 +124,12 @@ else if (model is not null)
         catch (ApiException ex)
         {
             loadError = $"{ex.Message}（ID：{Id}）";
+            ShowError(loadError);
         }
         catch (Exception ex)
         {
             loadError = $"加载失败：{ex.Message}（ID：{Id}）";
+            ShowError(loadError);
         }
         finally
         {
@@ -213,7 +209,6 @@ else if (model is not null)
     private async Task SaveAsync()
     {
         saving = true;
-        saveError = null;
         try
         {
             await Api.UpdateRoleAsync(Id, model!);
@@ -229,11 +224,11 @@ else if (model is not null)
         }
         catch (ApiException ex)
         {
-            saveError = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
-            saveError = "保存失败：" + ex.Message;
+            ShowError("保存失败：" + ex.Message);
         }
         finally
         {
@@ -248,7 +243,6 @@ else if (model is not null)
 
     private async Task DeleteRoleAsync()
     {
-        deleteError = null;
         try
         {
             await Api.DeleteRoleAsync(Id);
@@ -263,11 +257,14 @@ else if (model is not null)
         }
         catch (ApiException ex)
         {
-            deleteError = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
-            deleteError = "删除失败：" + ex.Message;
+            ShowError("删除失败：" + ex.Message);
         }
     }
+
+    private void ShowError(string text)
+        => Messages.Show(text, CdMessageStyle.Danger, "bi bi-x-circle-fill", duration: TimeSpan.FromSeconds(3));
 }

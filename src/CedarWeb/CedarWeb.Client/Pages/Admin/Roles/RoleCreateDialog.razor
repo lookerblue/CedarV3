@@ -1,13 +1,10 @@
 @inject RoleApiClient Api
+@inject CdMessageService Messages
 
 <div class="card cd-card">
     <div class="card-body">
         <EditForm Model="model" OnValidSubmit="SaveAsync">
             <DataAnnotationsValidator />
-            @if (error is not null)
-            {
-                <div class="alert alert-danger">@error</div>
-            }
             <h6 class="card-title">基本</h6>
             <div class="row">
                 <div class="col-md-6">
@@ -38,13 +35,11 @@
     [Parameter] public EventCallback OnSaved { get; set; }
 
     private CreateRoleRequest model = new();
-    private string? error;
     private bool submitting;
 
     private async Task SaveAsync()
     {
         submitting = true;
-        error = null;
         try
         {
             await Api.CreateRoleAsync(model);
@@ -59,17 +54,20 @@
         }
         catch (ApiException ex)
         {
-            error = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
-            error = "保存失败：" + ex.Message;
+            ShowError("保存失败：" + ex.Message);
         }
         finally
         {
             submitting = false;
         }
     }
+
+    private void ShowError(string text)
+        => Messages.Show(text, CdMessageStyle.Danger, "bi bi-x-circle-fill", duration: TimeSpan.FromSeconds(3));
 
     private async Task CloseAsync()
     {

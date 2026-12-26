@@ -9,7 +9,7 @@
 }
 else if (loadError is not null)
 {
-    <div class="alert alert-danger">@loadError</div>
+    <div class="text-muted">加载失败，请查看提示消息。</div>
 }
 else if (model is not null)
 {
@@ -17,10 +17,6 @@ else if (model is not null)
         <div class="card-body">
             <EditForm Model="model" OnValidSubmit="SaveAsync">
                 <DataAnnotationsValidator />
-                @if (saveError is not null)
-                {
-                    <div class="alert alert-danger">@saveError</div>
-                }
                 <h6 class="card-title">基本</h6>
                 <div class="row">
                     <div class="col-md-6">
@@ -88,14 +84,6 @@ else if (model is not null)
             <EditForm Model="passwordModel" OnValidSubmit="ResetPasswordAsync">
                 <DataAnnotationsValidator />
                 <h6 class="card-title">重置密码</h6>
-                @if (passwordError is not null)
-                {
-                    <div class="alert alert-danger">@passwordError</div>
-                }
-                @if (passwordOk is not null)
-                {
-                    <div class="alert alert-success">@passwordOk</div>
-                }
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
@@ -117,10 +105,6 @@ else if (model is not null)
             <h6 class="card-title">删除</h6>
             <div class="row">
                 <div class="col-md-6">
-                    @if (deleteError is not null)
-                    {
-                        <div class="alert alert-danger">@deleteError</div>
-                    }
                     <CdPopConfirm OnConfirm="DeleteUserAsync"
                                   Icon="bi bi-exclamation-triangle text-warning"
                                   Title="删除用户"
@@ -163,10 +147,6 @@ else if (model is not null)
     private bool saving;
     private bool resetting;
     private string? loadError;
-    private string? saveError;
-    private string? passwordError;
-    private string? passwordOk;
-    private string? deleteError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -193,10 +173,12 @@ else if (model is not null)
         catch (ApiException ex)
         {
             loadError = $"{ex.Message}（ID：{Id}）";
+            ShowError(loadError);
         }
         catch (Exception ex)
         {
             loadError = $"加载失败：{ex.Message}（ID：{Id}）";
+            ShowError(loadError);
         }
         finally
         {
@@ -270,7 +252,6 @@ else if (model is not null)
     private async Task SaveAsync()
     {
         saving = true;
-        saveError = null;
         try
         {
             await Api.UpdateUserAsync(Id, model!);
@@ -289,11 +270,11 @@ else if (model is not null)
         }
         catch (ApiException ex)
         {
-            saveError = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
-            saveError = "保存失败：" + ex.Message;
+            ShowError("保存失败：" + ex.Message);
         }
         finally
         {
@@ -308,7 +289,6 @@ else if (model is not null)
 
     private async Task DeleteUserAsync()
     {
-        deleteError = null;
         try
         {
             await Api.DeleteUserAsync(Id);
@@ -323,36 +303,37 @@ else if (model is not null)
         }
         catch (ApiException ex)
         {
-            deleteError = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
-            deleteError = "删除失败：" + ex.Message;
+            ShowError("删除失败：" + ex.Message);
         }
     }
 
     private async Task ResetPasswordAsync()
     {
         resetting = true;
-        passwordError = null;
-        passwordOk = null;
         try
         {
             await Api.ResetPasswordAsync(Id, passwordModel);
             passwordModel.NewPassword = "";
-            passwordOk = "密码已重置";
+            Messages.Show("密码已重置", CdMessageStyle.Success, "bi bi-check-circle-fill");
         }
         catch (ApiException ex)
         {
-            passwordError = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
-            passwordError = "重置失败：" + ex.Message;
+            ShowError("重置失败：" + ex.Message);
         }
         finally
         {
             resetting = false;
         }
     }
+
+    private void ShowError(string text)
+        => Messages.Show(text, CdMessageStyle.Danger, "bi bi-x-circle-fill", duration: TimeSpan.FromSeconds(3));
 }

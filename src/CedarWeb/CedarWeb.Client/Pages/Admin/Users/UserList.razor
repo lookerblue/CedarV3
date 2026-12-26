@@ -58,7 +58,7 @@
     {
         <div class="cd-admin-list-toolbar mb-2">
             <span class="small text-muted">已包含 @_includedUserIds.Count 人，新增
-                <span class="badge text-bg-primary">
+                <span class="badge text-bg-secondary">
                     @_selectedUserIds.Count
                 </span>
             人。
@@ -156,7 +156,7 @@
         @if (Error is not null)
         {
             <div class="cd-admin-list-overlay cd-admin-list-overlay--error">
-                <div class="alert alert-danger mb-0">@Error</div>
+                <div class="text-muted">加载或操作失败，请查看提示消息。</div>
             </div>
         }
     </div>
@@ -177,14 +177,14 @@
         @if (EditingId is not null)
         {
             <CdModal Title="编辑用户" OnClose="CloseEditModal" Size="CdModalSize.Large">
-                <UserEditDialog Id="@(EditingId!)" OnSaved="CloseEditModal" OnDeleted="CloseEditModal" OnClosed="CloseEditModal" />
+                <UserEditDialog Id="@(EditingId!)" OnSaved="CloseEditModalAndReloadAsync" OnDeleted="CloseEditModalAndReloadAsync" OnClosed="CloseEditModal" />
             </CdModal>
         }
 
         @if (CreatingModal)
         {
             <CdModal Title="新建用户" OnClose="CloseCreateModal" Size="CdModalSize.Large">
-                <UserCreateDialog OnSaved="CloseCreateModal" OnClosed="CloseCreateModal" />
+                <UserCreateDialog OnSaved="CloseCreateModalAndReloadAsync" OnClosed="CloseCreateModal" />
             </CdModal>
         }
 

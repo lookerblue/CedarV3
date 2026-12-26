@@ -2,21 +2,68 @@
 
 @using CedarWeb.Client.Components.CdCrud
 @using CedarWeb.Client.Components.CdDataGrid
+@using CedarWeb.Client.Components.CdMessage
+@using CedarWeb.Client.Components.CdModal
+@using CedarWeb.Client.Components.CdPopConfirm
 @using CedarWeb.Client.Components.CdSearchPanel
 @using CedarWeb.Client.Models
 @using CedarWeb.Client.Services
 
 @inject RoleApiClient Api
 
-<div class="cd-admin-list" @ref="RootRef">
-    <div class="cd-admin-list-toolbar mb-2">
-        <span class="small text-muted">已包含 @_includedRoleIds.Count 个角色，新增
-            <span class="badge text-bg-primary">
-                @_selectedRoleIds.Count 
+<div class="cd-admin-list @Class" @ref="RootRef">
+    @if (!SelectionMode)
+    {
+        <div class="cd-admin-list-toolbar mb-2">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a class="btn btn-primary btn-sm"
+                   href="Admin/Roles/Create"
+                   data-cd-modal-link="create"
+                   title="新建角色（Ctrl/⌘+单击在新标签页打开）"
+                   aria-label="新建角色">
+                    <i class="bi bi-plus-lg"></i>
+                </a>
+
+                @if (SelectedItems.Count > 0)
+                {
+                    <CdPopConfirm OnConfirm="DeleteSelectedAsync"
+                                  Title="批量删除角色"
+                                  Message="@BatchDeleteMessage"
+                                  ConfirmText="删除"
+                                  ConfirmButtonClass="btn btn-danger btn-sm"
+                                  TriggerClass="btn btn-outline-light btn-sm ms-3">
+                        <i class="bi bi-trash3 text-danger"></i>
+                        <span class="visually-hidden">批量删除所选角色</span>
+                    </CdPopConfirm>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-light btn-sm ms-3"
+                            @onclick="ShowBatchDeleteSelectionMessage"
+                            title="批量删除所选角色"
+                            aria-label="批量删除所选角色">
+                        <i class="bi bi-trash3 text-danger"></i>
+                    </button>
+                }
+
+                @if (SelectedItems.Count > 0)
+                {
+                    <span class="small text-muted">已选 @SelectedItems.Count 项</span>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="cd-admin-list-toolbar mb-2">
+            <span class="small text-muted">已包含 @_includedRoleIds.Count 个角色，新增
+                <span class="badge text-bg-secondary">
+                    @_selectedRoleIds.Count
+                </span>
+                个角色。
             </span>
-            个角色。
-        </span>
-    </div>
+        </div>
+    }
 
     <div class="cd-admin-list-search mb-2">
         <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
@@ -29,20 +76,40 @@
                     SortField="@SortBy"
                     SortDescending="@SortDescending"
                     OnSortChanged="OnSortChangedAsync"
-                    PersistSelection="true"
-                    SelectedKeys="@_selectedRoleKeys"
-                    SelectedKeysChanged="OnSelectedKeysChanged"
-                    IncludedKeys="@_includedRoleKeys"
+                    SelectedItems="SelectedItems"
+                    SelectedItemsChanged="OnSelectedItemsChanged"
+                    PersistSelection="@SelectionMode"
+                    SelectedKeys="@(SelectionMode ? _selectedRoleKeys : null)"
+                    SelectedKeysChanged="@(SelectionMode ? OnSelectedKeysChanged : null)"
+                    IncludedKeys="@(SelectionMode ? _includedRoleKeys : null)"
                     RowHover="false"
                     Small="true">
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="状态" Width="60px" Frozen HeaderClass="px-1 text-center" CellClass="px-1 text-center">
-                <CellTemplate>
-                    @if (IsIncluded(context))
-                    {
-                        <span class="badge text-bg-secondary">已包含</span>
-                    }
-                </CellTemplate>
-            </CdDataGridColumn>
+            @if (!SelectionMode)
+            {
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="操作" Frozen CellClass="text-center" Width="60px">
+                    <CellTemplate>
+                        <a class="btn btn-outline-light btn-xs px-3"
+                           href="@EditRoleHref(context.Id)"
+                           data-cd-modal-link="edit"
+                           data-item-id="@context.Id"
+                           title="编辑角色（Ctrl/⌘+单击在新标签页打开）"
+                           aria-label="编辑角色">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </CellTemplate>
+                </CdDataGridColumn>
+            }
+            @if (SelectionMode)
+            {
+                <CdDataGridColumn TItem="RoleAdminListItemDto" Title="状态" Width="60px" Frozen HeaderClass="px-1 text-center" CellClass="px-1 text-center">
+                    <CellTemplate>
+                        @if (IsIncluded(context))
+                        {
+                            <span class="badge text-bg-secondary">已包含</span>
+                        }
+                    </CellTemplate>
+                </CdDataGridColumn>
+            }
             <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
                 <CellTemplate>@context.Name</CellTemplate>
             </CdDataGridColumn>
@@ -64,7 +131,7 @@
         @if (Error is not null)
         {
             <div class="cd-admin-list-overlay cd-admin-list-overlay--error">
-                <div class="alert alert-danger mb-0">@Error</div>
+                <div class="text-muted">加载或操作失败，请查看提示消息。</div>
             </div>
         }
     </div>
@@ -79,9 +146,30 @@
                      ShowFirstLast="false"
                      Small="true" />
     </div>
+
+    @if (!SelectionMode)
+    {
+        @if (EditingId is not null)
+        {
+            <CdModal Title="编辑角色" OnClose="CloseEditModal" Size="CdModalSize.Large">
+                <RoleEditDialog Id="@(EditingId!)" OnSaved="CloseEditModalAndReloadAsync" OnDeleted="CloseEditModalAndReloadAsync" OnClosed="CloseEditModal" />
+            </CdModal>
+        }
+
+        @if (CreatingModal)
+        {
+            <CdModal Title="新建角色" OnClose="CloseCreateModal" Size="CdModalSize.Medium">
+                <RoleCreateDialog OnSaved="CloseCreateModalAndReloadAsync" OnClosed="CloseCreateModal" />
+            </CdModal>
+        }
+
+        <CdMessageHost />
+    }
 </div>
 
 @code {
+    [Parameter] public bool SelectionMode { get; set; }
+    [Parameter] public string? Class { get; set; }
     [Parameter] public IReadOnlyCollection<string>? IncludedRoleIds { get; set; }
     [Parameter] public Action<IReadOnlyCollection<RoleAdminListItemDto>>? OnSelectionChanged { get; set; }
 
@@ -126,7 +214,7 @@
     }
 
     protected override Task BatchDeleteAsync(IReadOnlyList<string> ids)
-        => throw new NotSupportedException("角色选择列表不支持批量删除。");
+        => Api.BatchDeleteRolesAsync(ids);
 
     private bool IsIncluded(RoleAdminListItemDto role) => _includedRoleIds.Contains(role.Id);
 
@@ -143,4 +231,6 @@
             .ToList();
         OnSelectionChanged?.Invoke(selectedRoles);
     }
+
+    private static string EditRoleHref(string id) => $"Admin/Roles/{id}/Edit";
 }
