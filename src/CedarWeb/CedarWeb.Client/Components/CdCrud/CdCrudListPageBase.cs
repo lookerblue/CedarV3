@@ -105,10 +105,12 @@ public abstract class CdCrudListPageBase<TItem> : ComponentBase, IAsyncDisposabl
         catch (ApiException ex)
         {
             Error = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
             Error = "加载失败：" + ex.Message;
+            ShowError(Error);
         }
         finally
         {
@@ -158,16 +160,40 @@ public abstract class CdCrudListPageBase<TItem> : ComponentBase, IAsyncDisposabl
         StateHasChanged();
     }
 
-    protected async Task CloseEditModal()
+    protected void CloseEditModal()
     {
         EditingId = null;
-        await LoadAsync();
     }
 
-    protected async Task CloseCreateModal()
+    protected void CloseCreateModal()
     {
         CreatingModal = false;
+    }
+
+    protected async Task CloseEditModalAndReloadAsync()
+    {
+        EditingId = null;
+        await ReloadPreservingSelectionAsync();
+    }
+
+    protected async Task CloseCreateModalAndReloadAsync()
+    {
+        CreatingModal = false;
+        await ReloadPreservingSelectionAsync();
+    }
+
+    protected async Task ReloadPreservingSelectionAsync()
+    {
+        var selectedIds = SelectedItems
+            .Select(GetItemId)
+            .ToHashSet(StringComparer.Ordinal);
+
         await LoadAsync();
+
+        SelectedItems = Items
+            .Where(item => selectedIds.Contains(GetItemId(item)))
+            .ToList();
+        StateHasChanged();
     }
 
     protected string BatchDeleteMessage => $"确定要删除选中的 {SelectedItems.Count} 个{EntityName}吗？此操作不可恢复。";
@@ -209,12 +235,17 @@ public abstract class CdCrudListPageBase<TItem> : ComponentBase, IAsyncDisposabl
         catch (ApiException ex)
         {
             Error = ex.Message;
+            ShowError(ex.Message);
         }
         catch (Exception ex)
         {
             Error = "批量删除失败：" + ex.Message;
+            ShowError(Error);
         }
     }
+
+    private void ShowError(string text)
+        => Messages.Show(text, CdMessageStyle.Danger, "bi bi-x-circle-fill", duration: TimeSpan.FromSeconds(3));
 
     [JSInvokable]
     public Task OpenModalFromLink(string action, string? id)
