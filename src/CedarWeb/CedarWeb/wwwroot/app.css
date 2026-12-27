@@ -109,7 +109,7 @@ h1:focus {
 .cd-post-botton-area {
     --bs-bg-opacity: 0.75;
     background-color: rgba(var(--bs-secondary-bg-rgb),var(--bs-bg-opacity)) !important;
-    padding: 0.75rem 5rem;
+    padding: 0.75rem 3rem;
     border-radius: 1rem;
     display: flex;
     justify-content: center; /* 水平居中 */
