@@ -1,3 +1,4 @@
+/* 搜索面板外框 / Search panel container. */
 .cd-search-panel {
     border: 1px solid var(--bs-border-color);
     border-radius: var(--bs-border-radius);
@@ -5,19 +6,55 @@
     overflow: hidden;
 }
 
+/* 展开状态下的查询条件区域 / Query condition area in the expanded state. */
 .cd-search-panel-body {
     padding: 0.75rem;
     background-color: var(--bs-light);
 }
 
+/* 工具栏：收缩/展开按钮与操作按钮 / Toolbar: collapse/expand and action buttons. */
 .cd-search-panel-toolbar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     padding: 0 0.75rem 0.75rem;
     background-color: var(--bs-light);
 }
 
+/* 收缩后仅显示工具栏，需要补足顶部间距 / The toolbar is alone when collapsed, so add top spacing. */
+.cd-search-panel--collapsed .cd-search-panel-toolbar {
+    padding-top: 0.75rem;
+}
+
+/* 搜索条件摘要容器 / Container for the search condition summary. */
+.cd-search-panel-summary {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+}
+
+/* 摘要说明文字 / Summary label text. */
+.cd-search-panel-summary-label {
+    white-space: nowrap;
+}
+
+/* 单个条件摘要项，外观类似按钮 / One summary item styled like a button. */
+.cd-search-panel-summary-item {
+    max-width: 100%;
+    cursor: default;
+    padding: 0.25rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.75rem;
+    background-color: #fff;
+    font-size: var(--cd-font-size-sm);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+/* 预留的底栏样式 / Reserved footer style. */
 .cd-search-panel-footer {
     display: flex;
     gap: 0.5rem;
