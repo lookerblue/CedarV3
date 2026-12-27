@@ -94,7 +94,6 @@ small {
 .btn-outline-info,
 .btn-outline-dark {
     /* 正常态 */
-    color: #373737;
     --bs-btn-bg: color-mix(in srgb, var(--bs-btn-color) 15%, transparent);
     --bs-btn-border-color: color-mix(in srgb, var(--bs-btn-color) 30%, transparent);
     /* 悬停态 */

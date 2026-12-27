@@ -1,24 +1,79 @@
+@*
+    搜索面板 / Search panel
+
+    用于维护动态搜索条件，并向调用方提交搜索条件列表。
+    Maintains dynamic search conditions and submits the condition list to the caller.
+
+    职责 / Responsibilities:
+    - 添加、删除查询条件 / Add and remove search conditions
+    - 执行搜索 / Execute a search
+    - 重置搜索条件 / Reset search conditions
+    - 收起时显示有效条件摘要 / Show a summary of effective conditions while collapsed
+    - 保证至少保留一个查询条件 / Ensure at least one search condition is retained
+*@
+
+@using CedarWeb.Client.Components.CdMessage
 @using CedarWeb.Client.Components.CdSearchPanel
 
-<div class="cd-search-panel">
-    <div class="cd-search-panel-body">
-        @foreach (var condition in _conditions)
+@inject CdMessageService Messages
+
+<div class="cd-search-panel @(_isCollapsed ? "cd-search-panel--collapsed" : null)">
+    @* 展开状态：显示可编辑的查询条件行 / Expanded state: show editable search condition rows. *@
+    @if (!_isCollapsed)
+    {
+        <div class="cd-search-panel-body">
+            @foreach (var condition in _conditions)
+            {
+                var current = condition;
+                <CdSearchRow @key="current"
+                             Fields="Fields"
+                             Condition="current"
+                             OnRemove="() => Remove(current)" />
+            }
+        </div>
+    }
+    @* 工具栏：始终显示收缩/展开按钮 / Toolbar: the collapse/expand button is always shown. *@
+    <div class="cd-search-panel-toolbar gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm"
+                @onclick="ToggleCollapsed"
+                title="@ToggleTitle"
+                aria-label="@ToggleTitle"
+                aria-expanded="@AriaExpanded">
+            <i class="bi @ToggleIcon" aria-hidden="true"></i>
+        </button>
+        @* 收缩状态：显示有效条件摘要 / Collapsed state: show the effective-condition summary. *@
+        @if (_isCollapsed)
         {
-            var current = condition;
-            <CdSearchRow @key="current" Fields="Fields" Condition="current" OnRemove="() => Remove(current)" />
+            var summaries = EffectiveSummaries;
+            <div class="cd-search-panel-summary gap-2">
+                @if (summaries.Count == 0)
+                {
+                    <span class="text-muted">未设置查询条件</span>
+                }
+                else
+                {
+                    <span class="cd-search-panel-summary-label text-muted ms-2">查询条件</span>
+                    @foreach (var summary in summaries)
+                    {
+                        <span class="cd-search-panel-summary-item">@summary</span>
+                    }
+                }
+            </div>
         }
-        <button type="button" class="btn btn-outline-light btn-sm" @onclick="Add">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            添加
-        </button>
-        <button type="button" class="btn btn-success btn-sm" @onclick="Search">
-            <i class="bi bi-search" aria-hidden="true"></i>
-            搜索
-        </button>
-        <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            重置
-        </button>
+        else
+        {
+            @* 展开状态：显示添加、搜索、重置操作 / Expanded state: show add, search, and reset actions. *@
+            <button type="button" class="btn btn-outline-success btn-sm ms-4" @onclick="Add">
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-success btn-sm" @onclick="Search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                搜索
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+        }
     </div>
 
     @* <div class="cd-search-panel-footer">
@@ -27,11 +82,52 @@
 </div>
 
 @code {
+    /// <summary>
+    /// 可用的搜索字段集合。
+    /// The available search fields.
+    /// </summary>
     [Parameter] public IReadOnlyList<CdSearchField> Fields { get; set; } = Array.Empty<CdSearchField>();
+
+    /// <summary>
+    /// 点击搜索或重置时回传当前条件集合。
+    /// Raised with the current condition list when Search or Reset is clicked.
+    /// </summary>
     [Parameter] public EventCallback<IReadOnlyList<CdSearchCondition>> OnSearch { get; set; }
 
+    // 当前查询条件和面板显示状态 / Current search conditions and panel display state.
     private readonly List<CdSearchCondition> _conditions = new();
+    private const string SummarySeparator = "·";
+    private bool _isCollapsed;
 
+    /// <summary>
+    /// 当前显示状态的切换图标 / Toggle icon for the current display state.
+    /// </summary>
+    private string ToggleIcon => _isCollapsed ? "bi-chevron-compact-down" : "bi-chevron-compact-up";
+
+    /// <summary>
+    /// 当前显示状态的提示文字 / Tooltip and accessible label for the current display state.
+    /// </summary>
+    private string ToggleTitle => _isCollapsed ? "展开搜索条件" : "收起搜索条件";
+
+    /// <summary>
+    /// aria-expanded 属性值 / Value of the aria-expanded attribute.
+    /// </summary>
+    private string AriaExpanded => _isCollapsed ? "false" : "true";
+
+    /// <summary>
+    /// 当前有效查询条件的摘要列表。
+    /// Summary entries for the currently effective query conditions.
+    /// </summary>
+    private IReadOnlyList<string> EffectiveSummaries
+        => _conditions
+            .Select(FormatCondition)
+            .Where(text => !string.IsNullOrWhiteSpace(text))
+            .ToList();
+
+    /// <summary>
+    /// 初始化时在存在可用字段的情况下添加第一条默认条件。
+    /// Adds the first default condition during initialization when fields are available.
+    /// </summary>
     protected override void OnInitialized()
     {
         if (Fields.Count > 0)
@@ -40,6 +136,10 @@
         }
     }
 
+    /// <summary>
+    /// 添加一条以第一个可用字段为默认值的查询条件。
+    /// Adds a new condition using the first available field as its default field.
+    /// </summary>
     private void Add()
     {
         if (Fields.Count == 0)
@@ -54,16 +154,140 @@
         });
     }
 
+    /// <summary>
+    /// 移除指定查询条件；仅剩一条时显示警告并保留该条件。
+    /// Removes the specified condition; when only one remains, shows a warning and keeps it.
+    /// </summary>
     private void Remove(CdSearchCondition condition)
     {
+        if (_conditions.Count <= 1)
+        {
+            Messages.Show(new CdMessageOptions
+            {
+                Text = "至少保留一个搜索条件",
+                Style = CdMessageStyle.Warning,
+                Icon = "bi bi-exclamation-triangle-fill",
+            });
+            return;
+        }
+
         _conditions.Remove(condition);
     }
 
+    /// <summary>
+    /// 在展开和收缩状态之间切换。
+    /// Toggles between expanded and collapsed states.
+    /// </summary>
+    private void ToggleCollapsed()
+    {
+        _isCollapsed = !_isCollapsed;
+    }
+
+    /// <summary>
+    /// 判断操作符是否不需要输入值。
+    /// Determines whether the operator does not require a value.
+    /// </summary>
+    private static bool IsNoValueOperator(CdSearchOperator op)
+        => op is CdSearchOperator.IsTrue or CdSearchOperator.IsFalse or CdSearchOperator.IsNull;
+
+    /// <summary>
+    /// 将单个查询条件格式化为摘要文本：字段名·操作符·值。
+    /// Formats one condition as summary text in the form field·operator·value.
+    /// </summary>
+    private static string FormatCondition(CdSearchCondition condition)
+    {
+        if (condition.Field is null)
+        {
+            return "";
+        }
+
+        var field = condition.Field;
+        var op = condition.Operator;
+
+        if (IsNoValueOperator(op))
+        {
+            return field.Label + SummarySeparator + (op == CdSearchOperator.IsNull ? "为空" : CdSearchOperators.Label(op));
+        }
+
+        if (op == CdSearchOperator.Between)
+        {
+            if (!DateOnly.TryParse(condition.Range?.Start, out var start)
+                || !DateOnly.TryParse(condition.Range?.End, out var end))
+            {
+                return "";
+            }
+
+            return $"{field.Label}{SummarySeparator}{CdSearchOperators.Label(op)}{SummarySeparator}{start:yyyy-MM-dd} 至 {end:yyyy-MM-dd}";
+        }
+
+        if (!TryGetDisplayValue(condition, out var value))
+        {
+            return "";
+        }
+
+        return field.Label + SummarySeparator + CdSearchOperators.Label(op) + SummarySeparator + value;
+    }
+
+    /// <summary>
+    /// 根据字段类型格式化条件值，并判断该条件是否有效。
+    /// Formats the condition value based on field type and determines whether the condition is effective.
+    /// </summary>
+    private static bool TryGetDisplayValue(CdSearchCondition condition, out string value)
+    {
+        value = "";
+        var raw = condition.Value;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        switch (condition.Field.Type)
+        {
+            case CdSearchFieldType.Int:
+                if (!int.TryParse(raw, out _))
+                {
+                    return false;
+                }
+                value = raw;
+                return true;
+            case CdSearchFieldType.Decimal:
+                if (!decimal.TryParse(raw, out _))
+                {
+                    return false;
+                }
+                value = raw;
+                return true;
+            case CdSearchFieldType.DateTime:
+                if (!DateOnly.TryParse(raw, out var date))
+                {
+                    return false;
+                }
+                value = date.ToString("yyyy-MM-dd");
+                return true;
+            case CdSearchFieldType.Enum:
+                value = condition.Field.Options?
+                    .FirstOrDefault(option => string.Equals(option.Value, raw, StringComparison.Ordinal))
+                    ?.Label ?? raw;
+                return true;
+            default:
+                value = raw;
+                return true;
+        }
+    }
+
+    /// <summary>
+    /// 将当前条件集合提交给调用方执行搜索。
+    /// Submits the current condition list to the caller to execute the search.
+    /// </summary>
     private async Task Search()
     {
         await OnSearch.InvokeAsync(_conditions);
     }
 
+    /// <summary>
+    /// 清空条件并恢复一条默认条件，然后重新执行搜索。
+    /// Clears the conditions, restores one default condition, and executes a new search.
+    /// </summary>
     private async Task Reset()
     {
         _conditions.Clear();
