@@ -23,19 +23,53 @@
                         <i class="bi bi-check-lg"></i>
                         保存
                     </button>
-                    <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+                    <button type="button" class="btn btn-outline-light btn-sm" @onclick="RequestCloseAsync">取消</button>
                 </div>
             </div>
         </EditForm>
     </div>
 </div>
 
+@if (confirmingClose)
+{
+    <CdConfirmDialog Title="放弃更改"
+                     Message="存在尚未保存的数据，确定要离开新建页面吗？"
+                     OnConfirm="ConfirmDiscardAsync"
+                     OnCancel="CancelDiscard" />
+}
+
 @code {
     [Parameter] public EventCallback OnClosed { get; set; }
     [Parameter] public EventCallback OnSaved { get; set; }
 
     private CreateRoleRequest model = new();
+    private bool confirmingClose;
     private bool submitting;
+
+    private bool HasChanges => !string.IsNullOrWhiteSpace(model.Name);
+
+    public async Task RequestCloseAsync()
+    {
+        if (HasChanges)
+        {
+            confirmingClose = true;
+            StateHasChanged();
+            return;
+        }
+
+        await CloseAsync();
+    }
+
+    private async Task ConfirmDiscardAsync()
+    {
+        confirmingClose = false;
+        await CloseAsync();
+    }
+
+    private void CancelDiscard()
+    {
+        confirmingClose = false;
+    }
 
     private async Task SaveAsync()
     {

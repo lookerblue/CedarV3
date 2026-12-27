@@ -56,7 +56,7 @@ else if (model is not null)
                             <i class="bi bi-check-lg"></i>
                             保存
                         </button>
-                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="RequestCloseAsync">取消</button>
                     </div>
                 </div>
             </EditForm>
@@ -92,6 +92,14 @@ else if (model is not null)
                     OnClosed="CloseAddUsers" />
 }
 
+@if (confirmingClose)
+{
+    <CdConfirmDialog Title="放弃更改"
+                     Message="存在尚未保存的数据，确定要离开编辑页面吗？"
+                     OnConfirm="ConfirmDiscardAsync"
+                     OnCancel="CancelDiscard" />
+}
+
 @code {
     [Parameter] public string Id { get; set; } = "";
     [Parameter] public EventCallback OnClosed { get; set; }
@@ -101,9 +109,12 @@ else if (model is not null)
     [Inject] private CdMessageService Messages { get; set; } = default!;
 
     private UpdateRoleRequest? model;
+    private string initialRoleName = "";
+    private HashSet<string> initialUserIds = new(StringComparer.Ordinal);
     private List<RoleUserDto> ownedUsers = new();
     private IReadOnlyList<RoleUserDto> selectedOwnedUsers = Array.Empty<RoleUserDto>();
     private bool addingUsers;
+    private bool confirmingClose;
     private bool loading = true;
     private bool saving;
     private string? loadError;
@@ -120,6 +131,7 @@ else if (model is not null)
                 .OrderBy(user => user.UserName, StringComparer.Ordinal)
                 .ToList();
             model = new UpdateRoleRequest { Name = role.Name };
+            CaptureBaseline();
         }
         catch (ApiException ex)
         {
@@ -206,21 +218,72 @@ else if (model is not null)
         selectedOwnedUsers = Array.Empty<RoleUserDto>();
     }
 
+    public async Task RequestCloseAsync()
+    {
+        if (HasChanges)
+        {
+            confirmingClose = true;
+            StateHasChanged();
+            return;
+        }
+
+        await CloseAsync();
+    }
+
+    private async Task ConfirmDiscardAsync()
+    {
+        confirmingClose = false;
+        await CloseAsync();
+    }
+
+    private void CancelDiscard()
+    {
+        confirmingClose = false;
+    }
+
+    private bool NameChanged => model is not null
+        && NormalizeRoleName(model.Name) != NormalizeRoleName(initialRoleName);
+
+    private bool UsersChanged => !CurrentUserIds().SetEquals(initialUserIds);
+
+    private bool HasChanges => NameChanged || UsersChanged;
+
+    private static string NormalizeRoleName(string? name) => (name ?? "").Trim();
+
+    private HashSet<string> CurrentUserIds()
+        => ownedUsers.Select(user => user.Id).ToHashSet(StringComparer.Ordinal);
+
+    private void CaptureBaseline()
+    {
+        initialRoleName = NormalizeRoleName(model?.Name);
+        initialUserIds = CurrentUserIds();
+    }
+
     private async Task SaveAsync()
     {
         saving = true;
         try
         {
-            await Api.UpdateRoleAsync(Id, model!);
-            await Api.UpdateRoleUsersAsync(Id, ownedUsers.Select(user => user.Id).ToList());
-            if (OnSaved.HasDelegate)
+            var nameChanged = NameChanged;
+            var usersChanged = UsersChanged;
+            if (!nameChanged && !usersChanged)
             {
-                await OnSaved.InvokeAsync();
+                await CompleteAsync();
+                return;
             }
-            else
+
+            if (nameChanged)
             {
-                await OnClosed.InvokeAsync();
+                await Api.UpdateRoleAsync(Id, model!);
             }
+
+            if (usersChanged)
+            {
+                await Api.UpdateRoleUsersAsync(Id, ownedUsers.Select(user => user.Id).ToList());
+            }
+
+            CaptureBaseline();
+            await CompleteAsync();
         }
         catch (ApiException ex)
         {
@@ -233,6 +296,18 @@ else if (model is not null)
         finally
         {
             saving = false;
+        }
+    }
+
+    private async Task CompleteAsync()
+    {
+        if (OnSaved.HasDelegate)
+        {
+            await OnSaved.InvokeAsync();
+        }
+        else
+        {
+            await OnClosed.InvokeAsync();
         }
     }
 
