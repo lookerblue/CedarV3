@@ -7,17 +7,20 @@
             var current = condition;
             <CdSearchRow @key="current" Fields="Fields" Condition="current" OnRemove="() => Remove(current)" />
         }
-        <button type="button" class="btn btn-outline-light btn-sm" @onclick="Add">
+    </div>
+    <div class="cd-search-panel-toolbar gap-2">
+        <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
+            <i class="bi bi-chevron-compact-up" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-outline-success btn-sm ms-2" @onclick="Add">
             <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            添加
         </button>
         <button type="button" class="btn btn-success btn-sm" @onclick="Search">
             <i class="bi bi-search" aria-hidden="true"></i>
             搜索
         </button>
-        <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
+        <button type="button" class="btn btn-outline-light btn-sm ms-2" @onclick="Reset">
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            重置
         </button>
     </div>
 
