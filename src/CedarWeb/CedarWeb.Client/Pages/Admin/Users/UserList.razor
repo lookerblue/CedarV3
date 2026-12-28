@@ -77,6 +77,7 @@
                     SortField="@SortBy"
                     SortDescending="@SortDescending"
                     OnSortChanged="OnSortChangedAsync"
+                    ColumnOrder="_columnOrder"
                     SelectedItems="SelectedItems"
                     SelectedItemsChanged="OnSelectedItemsChanged"
                     PersistSelection="@SelectionMode"
@@ -111,22 +112,22 @@
                     </CellTemplate>
                 </CdDataGridColumn>
             }
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))" SortBy="u => u.UserName">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.UserName)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))" SortBy="u => u.UserName">
                 <CellTemplate>@context.UserName</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))" SortBy="u => u.Email">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.Email)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))" SortBy="u => u.Email">
                 <CellTemplate>@context.Email</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))" SortBy="u => u.PhoneNumber">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.PhoneNumber)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))" SortBy="u => u.PhoneNumber">
                 <CellTemplate>@context.PhoneNumber</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))" SortBy="u => u.EmailConfirmed">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.EmailConfirmed)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))" SortBy="u => u.EmailConfirmed">
                 <CellTemplate>@(context.EmailConfirmed ? "是" : "否")</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))" SortBy="u => u.LockoutEnabled">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.LockoutEnabled)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))" SortBy="u => u.LockoutEnabled">
                 <CellTemplate>@(context.LockoutEnabled ? "是" : "否")</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Roles))">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.Roles)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Roles))">
                 <CellTemplate>
                     @if (context.Roles is null || context.Roles.Count == 0)
                     {
@@ -141,7 +142,7 @@
                     }
                 </CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnd))" SortBy="u => u.LockoutEnd">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.LockoutEnd)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnd))" SortBy="u => u.LockoutEnd">
                 <CellTemplate>@context.LockoutEnd</CellTemplate>
             </CdDataGridColumn>
         </CdDataGrid>
@@ -205,6 +206,19 @@
     private readonly Dictionary<string, UserListItemDto> _knownUsers = new(StringComparer.Ordinal);
     private UserEditDialog? editDialog;
     private UserCreateDialog? createDialog;
+
+    // 当前布局的列顺序，后续由布局管理更新。
+    // Column order for the current layout; updated by layout management later.
+    private IReadOnlyList<string> _columnOrder = new[]
+    {
+        nameof(UserListItemDto.UserName),
+        nameof(UserListItemDto.Email),
+        nameof(UserListItemDto.PhoneNumber),
+        nameof(UserListItemDto.EmailConfirmed),
+        nameof(UserListItemDto.LockoutEnabled),
+        nameof(UserListItemDto.LockoutEnd),
+        nameof(UserListItemDto.Roles),
+    };
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {

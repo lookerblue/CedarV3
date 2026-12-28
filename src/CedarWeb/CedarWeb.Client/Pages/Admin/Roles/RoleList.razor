@@ -76,6 +76,7 @@
                     SortField="@SortBy"
                     SortDescending="@SortDescending"
                     OnSortChanged="OnSortChangedAsync"
+                    ColumnOrder="_columnOrder"
                     SelectedItems="SelectedItems"
                     SelectedItemsChanged="OnSelectedItemsChanged"
                     PersistSelection="@SelectionMode"
@@ -110,13 +111,13 @@
                     </CellTemplate>
                 </CdDataGridColumn>
             }
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name))" SortBy="r => r.Name">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.Name)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name))" SortBy="r => r.Name">
                 <CellTemplate>@context.Name</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.UserCount))">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.UserCount)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.UserCount))">
                 <CellTemplate>@context.UserCount</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id))" SortBy="r => r.Id">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.Id)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id))" SortBy="r => r.Id">
                 <CellTemplate>@context.Id</CellTemplate>
             </CdDataGridColumn>
         </CdDataGrid>
@@ -186,6 +187,15 @@
     private readonly Dictionary<string, RoleAdminListItemDto> _knownRoles = new(StringComparer.Ordinal);
     private RoleEditDialog? editDialog;
     private RoleCreateDialog? createDialog;
+
+    // 当前布局的列顺序，后续由布局管理更新。
+    // Column order for the current layout; updated by layout management later.
+    private IReadOnlyList<string> _columnOrder = new[]
+    {
+        nameof(RoleAdminListItemDto.Name),
+        nameof(RoleAdminListItemDto.UserCount),
+        nameof(RoleAdminListItemDto.Id),
+    };
 
     protected override void OnParametersSet()
     {

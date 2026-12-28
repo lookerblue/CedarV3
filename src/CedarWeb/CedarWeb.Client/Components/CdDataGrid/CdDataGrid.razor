@@ -5,6 +5,7 @@
 
 @if (_ready)
 {
+    var columns = DisplayColumns;
     <div class="@RootClasses()" style="@GetRootStyle()">
         <div class="cd-grid-body" @ref="_bodyRef">
             <table class="cd-grid-table table align-middle @(Small ? "cd-grid-table--small" : null)">
@@ -21,9 +22,10 @@
                                 </label>
                             </th>
                         }
-                        @foreach (var col in _columns)
+                        @foreach (var col in columns)
                         {
-                            <th class="@HeaderClasses(col)"
+                            <th @key="col"
+                                class="@HeaderClasses(col)"
                                 style="@ColumnStyle(col)"
                                 @onclick="() => OnSortClick(col)">
                                 <span>@col.Title</span>
@@ -39,7 +41,7 @@
                     @if (VisibleItems.Count == 0)
                     {
                         <tr>
-                            <td class="cd-grid-empty" colspan="@TotalColumns">
+                            <td class="cd-grid-empty" colspan="@(columns.Count + (AllowSelection ? 1 : 0))">
                                 @if (EmptyContent is not null)
                                 {
                                     @EmptyContent
@@ -70,9 +72,9 @@
                                         </label>
                                     </td>
                                 }
-                                @foreach (var col in _columns)
+                                @foreach (var col in columns)
                                 {
-                                    <td class="@CellClasses(col)" style="@ColumnStyle(col)">@col.CellTemplate(item)</td>
+                                    <td @key="col" class="@CellClasses(col)" style="@ColumnStyle(col)">@col.CellTemplate(item)</td>
                                 }
                             </tr>
                         }
@@ -113,6 +115,10 @@ else
     [Parameter] public string? Class { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
+    // Optional order of non-frozen columns, identified by CdDataGridColumn.Key.
+    // Frozen columns always remain first, so they are excluded from this order.
+    [Parameter] public IReadOnlyList<string>? ColumnOrder { get; set; }
+
     // Server-driven sorting (controlled by the parent).
     [Parameter] public string? SortField { get; set; }
     [Parameter] public bool SortDescending { get; set; }
@@ -137,7 +143,53 @@ else
 
     private IReadOnlyList<TItem> VisibleItems => Items ?? Array.Empty<TItem>();
 
-    private int TotalColumns => _columns.Count + (AllowSelection ? 1 : 0);
+    private IReadOnlyList<CdDataGridColumn<TItem>> DisplayColumns
+    {
+        get
+        {
+            var keyOrder = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (ColumnOrder is not null)
+            {
+                for (var i = 0; i < ColumnOrder.Count; i++)
+                {
+                    var key = ColumnOrder[i];
+                    if (!string.IsNullOrWhiteSpace(key))
+                    {
+                        keyOrder.TryAdd(key, i);
+                    }
+                }
+            }
+
+            var frozen = new List<CdDataGridColumn<TItem>>();
+            var regular = new List<(CdDataGridColumn<TItem> Column, int DeclarationIndex)>();
+            for (var i = 0; i < _columns.Count; i++)
+            {
+                var column = _columns[i];
+                if (column.Frozen)
+                {
+                    frozen.Add(column);
+                }
+                else
+                {
+                    regular.Add((column, i));
+                }
+            }
+
+            var orderedRegular = regular
+                .OrderBy(item => ColumnOrderIndex(item.Column, keyOrder))
+                .ThenBy(item => item.DeclarationIndex)
+                .Select(item => item.Column);
+
+            return frozen.Concat(orderedRegular).ToList();
+        }
+    }
+
+    private static int ColumnOrderIndex(
+        CdDataGridColumn<TItem> column,
+        IReadOnlyDictionary<string, int> keyOrder)
+        => column.Key is not null && keyOrder.TryGetValue(column.Key, out var index)
+            ? index
+            : int.MaxValue;
 
     internal void AddColumn(CdDataGridColumn<TItem> column)
     {

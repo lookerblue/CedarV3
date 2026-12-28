@@ -7,6 +7,7 @@
     [CascadingParameter]
     internal CdDataGrid<TItem>? Grid { get; set; }
 
+    [Parameter] public string? Key { get; set; }
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public Expression<Func<TItem, object>>? SortBy { get; set; }
     [Parameter] public string? Width { get; set; }
