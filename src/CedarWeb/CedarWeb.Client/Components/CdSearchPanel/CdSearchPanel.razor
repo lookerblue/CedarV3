@@ -10,6 +10,7 @@
     - 重置搜索条件 / Reset search conditions
     - 收起时显示有效条件摘要 / Show a summary of effective conditions while collapsed
     - 保证至少保留一个查询条件 / Ensure at least one search condition is retained
+    - 展示布局管理控件（仅样式） / Show layout management controls (visual only)
 *@
 
 @using CedarWeb.Client.Components.CdMessage
@@ -62,17 +63,40 @@
         }
         else
         {
-            @* 展开状态：显示添加、搜索、重置操作 / Expanded state: show add, search, and reset actions. *@
-            <button type="button" class="btn btn-outline-success btn-sm ms-4" @onclick="Add">
-                <i class="bi bi-plus-circle" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="btn btn-success btn-sm" @onclick="Search">
-                <i class="bi bi-search" aria-hidden="true"></i>
-                搜索
-            </button>
-            <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
-                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            </button>
+            @* 查询组：添加、搜索、重置 / Query group: add, search, and reset actions. *@
+            <div class="cd-search-panel-query-actions ms-4">
+                <label class="form-label small mb-0 text-muted">查询：</label>
+                <button type="button" class="btn btn-outline-success btn-sm" @onclick="Add">
+                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-success btn-sm" @onclick="Search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    搜索
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
+                    <i class="bi bi-arrow-clockwise text-black-50" aria-hidden="true"></i>
+                </button>
+            </div>
+            @* 布局组：布局选择、布局管理、列设置、保存 / Layout group: layout selection, layout management, columns, and save. *@
+            <div class="cd-search-panel-layout-actions ms-4">
+                <label class="form-label small mb-0 text-muted" for="@_layoutSelectId">布局：</label>
+                <select class="form-select form-select-sm cd-search-panel-layout-select"
+                        id="@_layoutSelectId">
+                    <option selected>默认布局</option>
+                </select>
+                <button type="button" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-gear text-black-50" aria-hidden="true"></i>
+                    管理
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-layout-three-columns text-black-50" aria-hidden="true"></i>
+                    列
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-floppy text-black-50" aria-hidden="true"></i>
+                    保存
+                </button>
+            </div>
         }
     </div>
 
@@ -96,6 +120,7 @@
 
     // 当前查询条件和面板显示状态 / Current search conditions and panel display state.
     private readonly List<CdSearchCondition> _conditions = new();
+    private readonly string _layoutSelectId = $"cd-search-layout-{Guid.NewGuid():N}";
     private const string SummarySeparator = "·";
     private bool _isCollapsed;
 

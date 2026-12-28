@@ -54,6 +54,27 @@
     white-space: normal;
 }
 
+/* 查询操作组 / Query action group. */
+.cd-search-panel-query-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+}
+
+/* 布局管理组 / Layout management group. */
+.cd-search-panel-layout-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+}
+
+/* 布局下拉列表宽度 / Width of the layout dropdown. */
+.cd-search-panel-layout-select {
+    width: 10rem;
+}
+
 /* 预留的底栏样式 / Reserved footer style. */
 .cd-search-panel-footer {
     display: flex;
