@@ -111,22 +111,22 @@
                     </CellTemplate>
                 </CdDataGridColumn>
             }
-            <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortBy="u => u.UserName">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))" SortBy="u => u.UserName">
                 <CellTemplate>@context.UserName</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="邮箱" SortBy="u => u.Email">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))" SortBy="u => u.Email">
                 <CellTemplate>@context.Email</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="手机号" SortBy="u => u.PhoneNumber">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))" SortBy="u => u.PhoneNumber">
                 <CellTemplate>@context.PhoneNumber</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="邮箱已确认" SortBy="u => u.EmailConfirmed">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))" SortBy="u => u.EmailConfirmed">
                 <CellTemplate>@(context.EmailConfirmed ? "是" : "否")</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="启用锁定" SortBy="u => u.LockoutEnabled">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))" SortBy="u => u.LockoutEnabled">
                 <CellTemplate>@(context.LockoutEnabled ? "是" : "否")</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="角色">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Roles))">
                 <CellTemplate>
                     @if (context.Roles is null || context.Roles.Count == 0)
                     {
@@ -141,7 +141,7 @@
                     }
                 </CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="锁定结束时间" SortBy="u => u.LockoutEnd">
+            <CdDataGridColumn TItem="UserListItemDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnd))" SortBy="u => u.LockoutEnd">
                 <CellTemplate>@context.LockoutEnd</CellTemplate>
             </CdDataGridColumn>
         </CdDataGrid>
@@ -208,13 +208,13 @@
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {
-        new CdSearchField("用户名", "userName", CdSearchFieldType.String),
-        new CdSearchField("邮箱", "email", CdSearchFieldType.String),
-        new CdSearchField("手机号", "phoneNumber", CdSearchFieldType.String),
-        new CdSearchField("用户ID", "id", CdSearchFieldType.Guid),
-        new CdSearchField("邮箱已确认", "emailConfirmed", CdSearchFieldType.Bool),
-        new CdSearchField("启用锁定", "lockoutEnabled", CdSearchFieldType.Bool),
-        new CdSearchField("锁定结束时间", "lockoutEnd", CdSearchFieldType.DateTime),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.UserName), "userName", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.Email), "email", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber), "phoneNumber", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.Id), "id", CdSearchFieldType.Guid),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed), "emailConfirmed", CdSearchFieldType.Bool),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled), "lockoutEnabled", CdSearchFieldType.Bool),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnd), "lockoutEnd", CdSearchFieldType.DateTime),
     };
 
     protected override void OnParametersSet()

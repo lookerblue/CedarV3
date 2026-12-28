@@ -110,13 +110,13 @@
                     </CellTemplate>
                 </CdDataGridColumn>
             }
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name))" SortBy="r => r.Name">
                 <CellTemplate>@context.Name</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="用户数量">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.UserCount))">
                 <CellTemplate>@context.UserCount</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色ID" SortBy="r => r.Id">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id))" SortBy="r => r.Id">
                 <CellTemplate>@context.Id</CellTemplate>
             </CdDataGridColumn>
         </CdDataGrid>
@@ -175,8 +175,8 @@
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {
-        new CdSearchField("角色名", "name", CdSearchFieldType.String),
-        new CdSearchField("角色ID", "id", CdSearchFieldType.Guid),
+        new CdSearchField(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name), "name", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id), "id", CdSearchFieldType.Guid),
     };
 
     private HashSet<string> _selectedRoleIds = new(StringComparer.Ordinal);

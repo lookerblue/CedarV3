@@ -10,28 +10,28 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-3">
-                        <label class="form-label small">用户名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.UserName)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
                         <div class="cd-field">
                             <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
                             <CdValidationMessage For="() => model.UserName" />
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">邮箱 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.Email)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
                         <div class="cd-field">
                             <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
                             <CdValidationMessage For="() => model.Email" />
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">手机号</label>
+                        <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))</label>
                         <div class="cd-field">
                             <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
                             <CdValidationMessage For="() => model.PhoneNumber" />
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">初始密码 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <label class="form-label small">@(CdDisplayName.Get<CreateUserRequest>(m => m.Password)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
                         <div class="d-flex gap-2 align-items-start">
                             <div class="cd-field flex-grow-1">
                                 <InputText @bind-Value="model.Password" class="form-control form-control-sm" />
@@ -42,15 +42,15 @@
                     </div>
                     <div class="form-check mb-3">
                         <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
-                        <label class="form-check-label small" for="emailConfirmed">邮箱已确认</label>
+                        <label class="form-check-label small" for="emailConfirmed">@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))</label>
                     </div>
                     <div class="form-check mb-3">
                         <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
-                        <label class="form-check-label small" for="lockoutEnabled">启用锁定</label>
+                        <label class="form-check-label small" for="lockoutEnabled">@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))</label>
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label small">角色</label>
+                    <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.Roles))</label>
                     <div class="d-flex gap-2 mb-2">
                         <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddRoles">添加</button>
                         <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedRoles">移除</button>
@@ -59,7 +59,7 @@
                                 SelectedItems="selectedOwnedRoles"
                                 SelectedItemsChanged="OnOwnedRolesChanged"
                                 RowKey="@(r => r.Id)" Height="220px" Small="true" RowHover="false">
-                        <CdDataGridColumn TItem="RoleItemDto" Title="角色名">
+                        <CdDataGridColumn TItem="RoleItemDto" Title="@(CdDisplayName.Get<RoleItemDto>(r => r.Name))">
                             <CellTemplate Context="role">@role.Name</CellTemplate>
                         </CdDataGridColumn>
                     </CdDataGrid>
