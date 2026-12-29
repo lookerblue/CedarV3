@@ -187,25 +187,39 @@ else
     // Custom content shown when there is no data.
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
-    // 普通列的完整可见列表和显示顺序，按 CdDataGridColumn.Key 指定。
-    // Optional order of non-frozen columns, identified by CdDataGridColumn.Key.
-    // 当 ColumnOrder 不为 null 时，它同时定义普通列的可见范围和显示顺序：
-    // When ColumnOrder is not null, it defines both the visible set and the display order of regular columns:
-    // - 只有 Key 出现在 ColumnOrder 中的普通列才会显示；
-    // - Only regular columns whose Key appears in ColumnOrder are displayed;
-    // - 普通列按 ColumnOrder 中的索引排列，索引越小越靠前；
-    // - Regular columns are ordered by their index in ColumnOrder, smaller indexes first;
-    // - ColumnOrder 中不存在的普通列视为隐藏，包括新增列和无 Key 列；
-    // - Regular columns absent from ColumnOrder are hidden, including new columns and columns without a Key;
+    // 可见普通非冻结列的完整列表和显示顺序，按 CdDataGridColumn.Key 指定。
+    // Optional order of visible regular non-frozen columns, identified by CdDataGridColumn.Key.
+    // 当 ColumnOrder 不为 null 时，它定义普通非冻结列的可见范围和显示顺序：
+    // When ColumnOrder is not null, it defines the visible set and display order of regular non-frozen columns:
+    // - 只有 Key 出现在 ColumnOrder 中的普通非冻结列才会显示；
+    // - Only regular non-frozen columns whose Key appears in ColumnOrder are displayed;
+    // - 普通非冻结列按 ColumnOrder 中的索引排列，索引越小越靠前；
+    // - Regular non-frozen columns are ordered by their index in ColumnOrder, smaller indexes first;
+    // - ColumnOrder 中不存在的普通非冻结列视为隐藏，包括新增列和无 Key 列；
+    // - Regular non-frozen columns absent from ColumnOrder are hidden, including new columns and columns without a Key;
     // - ColumnOrder 中不存在的列 Key 会被忽略，重复 Key 只采用第一次出现的位置；
     // - Unknown column keys in ColumnOrder are ignored; duplicate keys use only their first occurrence;
-    // - ColumnOrder == null 时显示全部普通列，并按原始声明顺序排列；
-    // - When ColumnOrder == null, all regular columns are shown in their original declaration order;
-    // - ColumnOrder 为空列表时不显示任何普通列；
-    // - When ColumnOrder is an empty list, no regular columns are displayed;
-    // - 冻结列始终显示在最前面并保持原始声明顺序，不受 ColumnOrder 影响。
-    // - Frozen columns always remain first in their original declaration order and are unaffected by ColumnOrder.
+    // - ColumnOrder == null 时显示全部普通非冻结列，并按原始声明顺序排列；
+    // - When ColumnOrder == null, all regular non-frozen columns are shown in their original declaration order;
+    // - ColumnOrder 为空列表时不显示任何普通非冻结列；
+    // - When ColumnOrder is an empty list, no regular non-frozen columns are displayed;
+    // - 系统冻结列和用户冻结列不受 ColumnOrder 控制，始终显示在最前面。
+    // - System-frozen and user-frozen columns are not controlled by ColumnOrder and are always displayed first.
     [Parameter] public IReadOnlyList<string>? ColumnOrder { get; set; }
+
+    // 用户冻结的普通列 Key 顺序；系统固定列仍通过 CdDataGridColumn.Frozen 指定。
+    // Ordered keys of regular columns frozen by the user; system-fixed columns are still specified by CdDataGridColumn.Frozen.
+    // 规则：
+    // Rules:
+    // - 用户冻结列不受 ColumnOrder 控制，始终显示；
+    // - User-frozen columns are not controlled by ColumnOrder and are always displayed;
+    // - 显示顺序按本列表顺序排列，并位于系统固定列之后、普通非冻结列之前；
+    // - They are ordered by this list, placed after system-fixed columns and before regular non-frozen columns;
+    // - 未知 Key、重复 Key 和系统固定列 Key 会被忽略；
+    // - Unknown keys, duplicate keys, and system-fixed column keys are ignored;
+    // - 列 Key 出现在 FrozenColumnKeys 时，同时从 ColumnOrder 的普通列集合中排除，避免重复显示；
+    // - When a column Key appears in FrozenColumnKeys, it is also removed from ColumnOrder's regular set to avoid duplicate display.
+    [Parameter] public IReadOnlyList<string>? FrozenColumnKeys { get; set; }
 
     // 服务端排序由父组件控制，这里只保存当前排序字段和方向。
     // Server-driven sorting (controlled by the parent).
@@ -241,20 +255,22 @@ else
     /// <summary>
     /// 计算最终显示列。
     /// Computes the final displayed columns.
-    /// ColumnOrder 不为 null 时，它既是普通列的可见列表，也是普通列的显示顺序：
-    /// When ColumnOrder is not null, it is both the visible list and the display order of regular columns:
-    /// 普通列仅当 Key 存在于 ColumnOrder 中时才显示，并按 ColumnOrder 的索引排序；
-    /// A regular column is shown only when its Key exists in ColumnOrder and is ordered by that index.
-    /// ColumnOrder 中不存在的普通列（包括新增列和无 Key 列）视为隐藏；
-    /// Regular columns absent from ColumnOrder (including new columns and columns without a Key) are hidden.
+    /// 系统冻结列始终显示在最前面并保持原始声明顺序。
+    /// System-frozen columns always appear first in their original declaration order.
+    /// 用户冻结列按 FrozenColumnKeys 顺序显示在系统冻结列之后，且不受 ColumnOrder 控制。
+    /// User-frozen columns follow system-frozen columns in FrozenColumnKeys order and are not controlled by ColumnOrder.
+    /// 普通非冻结列以 ColumnOrder 作为可见列表和顺序：
+    /// Regular non-frozen columns use ColumnOrder as their visible set and display order:
+    /// ColumnOrder 不为 null 时，仅显示 Key 存在于 ColumnOrder 中的普通非冻结列，并按索引排序；
+    /// When ColumnOrder is not null, only regular non-frozen columns whose Key exists in ColumnOrder are shown and ordered by index.
+    /// ColumnOrder 中不存在的普通非冻结列（包括新增列和无 Key 列）视为隐藏；
+    /// Regular non-frozen columns absent from ColumnOrder (including new columns and columns without a Key) are hidden.
     /// ColumnOrder 中的未知 Key 被忽略，重复 Key 只采用第一次出现的位置；
     /// Unknown keys in ColumnOrder are ignored; duplicate keys use only their first occurrence.
-    /// ColumnOrder 为 null 时显示全部普通列并按原始声明顺序排列；
-    /// When ColumnOrder is null, all regular columns are shown in original declaration order.
-    /// ColumnOrder 为空列表时不显示任何普通列；
-    /// When ColumnOrder is an empty list, no regular columns are shown.
-    /// 冻结列始终显示在最前面并保持原始声明顺序，不受 ColumnOrder 影响。
-    /// Frozen columns always remain first in original declaration order and are unaffected by ColumnOrder.
+    /// ColumnOrder 为 null 时显示全部普通非冻结列并按原始声明顺序排列；
+    /// When ColumnOrder is null, all regular non-frozen columns are shown in original declaration order.
+    /// ColumnOrder 为空列表时不显示任何普通非冻结列。
+    /// When ColumnOrder is an empty list, no regular non-frozen columns are shown.
     /// </summary>
     private IReadOnlyList<CdDataGridColumn<TItem>> DisplayColumns
     {
@@ -275,16 +291,31 @@ else
                 }
             }
 
-            // 冻结列与普通列分开处理；冻结列不参与 ColumnOrder。
-            // Separate frozen columns from regular columns; frozen columns do not participate in ColumnOrder.
-            var frozen = new List<CdDataGridColumn<TItem>>();
+            // 将 FrozenColumnKeys 转为有序的 Key 列表和集合；重复 Key 只保留第一次出现的位置。
+            // Convert FrozenColumnKeys into an ordered key list and set; duplicate keys keep their first occurrence.
+            var frozenKeyOrder = new List<string>();
+            var frozenKeySet = new HashSet<string>(StringComparer.Ordinal);
+            if (FrozenColumnKeys is not null)
+            {
+                foreach (var key in FrozenColumnKeys)
+                {
+                    if (!string.IsNullOrWhiteSpace(key) && frozenKeySet.Add(key))
+                    {
+                        frozenKeyOrder.Add(key);
+                    }
+                }
+            }
+
+            // 系统冻结列与普通列分开处理；普通列建 Key 映射用于匹配用户冻结列。
+            // Separate system-frozen columns from regular columns; map regular columns by Key to match user-frozen columns.
+            var systemFrozen = new List<CdDataGridColumn<TItem>>();
             var regular = new List<(CdDataGridColumn<TItem> Column, int DeclarationIndex)>();
             for (var i = 0; i < _columns.Count; i++)
             {
                 var column = _columns[i];
                 if (column.Frozen)
                 {
-                    frozen.Add(column);
+                    systemFrozen.Add(column);
                 }
                 else
                 {
@@ -292,24 +323,58 @@ else
                 }
             }
 
-            // 普通列先按可见性过滤，再按保存顺序排序，并以原始声明顺序作为稳定次序。
-            // Regular columns are filtered by visibility first, then sorted by saved order with declaration order as the stable fallback.
-            // ColumnOrder 不为 null 时，只保留 Key 存在于 ColumnOrder 中的普通列；缺失的普通列视为隐藏。
-            // When ColumnOrder is not null, keep only regular columns whose Key exists in ColumnOrder; absent columns are hidden.
-            var visibleRegular = ColumnOrder is null
-                ? regular
-                : regular
+            var regularByKey = new Dictionary<string, CdDataGridColumn<TItem>>(StringComparer.Ordinal);
+            foreach (var item in regular)
+            {
+                if (!string.IsNullOrWhiteSpace(item.Column.Key))
+                {
+                    regularByKey.TryAdd(item.Column.Key!, item.Column);
+                }
+            }
+
+            // 用户冻结列按 FrozenColumnKeys 顺序排列，并排除系统冻结列 Key。
+            // User-frozen columns follow FrozenColumnKeys order; system-fixed column keys are excluded.
+            var userFrozen = new List<CdDataGridColumn<TItem>>();
+            foreach (var key in frozenKeyOrder)
+            {
+                if (regularByKey.TryGetValue(key, out var column))
+                {
+                    userFrozen.Add(column);
+                }
+            }
+
+            // 普通非冻结列排除用户冻结列后，再按 ColumnOrder 过滤可见性并排序。
+            // Exclude user-frozen columns from regular columns, then filter visibility and sort by ColumnOrder.
+            var ordinaryCandidates = regular
+                .Where(item => item.Column.Key is null || !frozenKeySet.Contains(item.Column.Key))
+                .ToList();
+
+            var visibleOrdinary = ColumnOrder is null
+                ? ordinaryCandidates
+                : ordinaryCandidates
                     .Where(item => item.Column.Key is not null && keyOrder.ContainsKey(item.Column.Key))
                     .ToList();
 
-            var orderedRegular = visibleRegular
+            var orderedOrdinary = visibleOrdinary
                 .OrderBy(item => ColumnOrderIndex(item.Column, keyOrder))
                 .ThenBy(item => item.DeclarationIndex)
                 .Select(item => item.Column);
 
-            return frozen.Concat(orderedRegular).ToList();
+            return systemFrozen.Concat(userFrozen).Concat(orderedOrdinary).ToList();
         }
     }
+
+    // 当前列是否有效冻结：静态 Frozen 或用户通过 FrozenColumnKeys 冻结。
+    // Whether the column is effectively frozen: static Frozen or frozen by the user through FrozenColumnKeys.
+    private bool IsFrozen(CdDataGridColumn<TItem> column)
+        => column.Frozen || IsUserFrozenKey(column.Key);
+
+    // 判断普通列 Key 是否在用户冻结列表中。
+    // Determines whether a regular column Key is in the user-frozen list.
+    private bool IsUserFrozenKey(string? key)
+        => !string.IsNullOrWhiteSpace(key)
+            && FrozenColumnKeys is not null
+            && FrozenColumnKeys.Contains(key, StringComparer.Ordinal);
 
     // 返回普通列在 ColumnOrder 中的索引；调用前已过滤，未命中时回退到最后。
     // Returns a regular column's index in ColumnOrder; columns are filtered beforehand, so a miss falls back to the end.
@@ -333,8 +398,10 @@ else
     /// <summary>
     /// 获取用于自定义列对话框的列元数据。
     /// Gets column metadata for the custom-columns dialog.
-    /// 包含选择列（启用选择时）、冻结列和普通列，按网格默认顺序返回。
-    /// Includes the selection column (when selection is enabled), frozen columns, and regular columns in the grid's default order.
+    /// 包含选择列（启用选择时）、系统固定列、用户冻结列和普通列。
+    /// Includes the selection column (when selection is enabled), system-fixed columns, user-frozen columns, and regular columns.
+    /// 返回的 Frozen 表示当前实际冻结状态，Locked 表示系统固定列且不能取消冻结或移动。
+    /// Frozen reflects the current effective frozen state; Locked marks system-fixed columns that cannot be unfrozen or moved.
     /// 参与自定义列配置的非冻结普通列必须提供稳定的 CdDataGridColumn.Key。
     /// Non-frozen regular columns must define a stable CdDataGridColumn.Key to participate in custom column configuration.
     /// </summary>
@@ -342,22 +409,26 @@ else
     {
         var options = new List<CdGridColumnOption>();
 
-        // 选择列由组件生成，没有普通业务 Key，但需要出现在对话框的固定列区域。
-        // The selection column is generated by the component and has no business Key, but it must appear in the dialog's fixed-column section.
+        // 选择列由组件生成，没有普通业务 Key，但需要出现在对话框的冻结列区域。
+        // The selection column is generated by the component and has no business Key, but it must appear in the dialog's frozen-column section.
         if (AllowSelection)
         {
-            options.Add(new CdGridColumnOption("__selection", "选择列", true));
+            options.Add(new CdGridColumnOption("__selection", "选择列", Frozen: true, Locked: true));
         }
 
-        // 冻结列没有 Key 时使用内部标识，仅用于对话框展示；冻结列不会写入 ColumnOrder。
-        // Frozen columns without a Key use an internal identifier for dialog display only; frozen columns are never written to ColumnOrder.
+        // 静态冻结列没有 Key 时使用内部标识，仅用于对话框展示；静态冻结列不会写入 ColumnOrder。
+        // Static-frozen columns without a Key use an internal identifier for dialog display only; static-frozen columns are never written to ColumnOrder.
         for (var i = 0; i < _columns.Count; i++)
         {
             var column = _columns[i];
             var key = string.IsNullOrWhiteSpace(column.Key)
                 ? $"__column_{i}"
                 : column.Key!;
-            options.Add(new CdGridColumnOption(key, column.Title, column.Frozen));
+            options.Add(new CdGridColumnOption(
+                key,
+                column.Title,
+                Frozen: IsFrozen(column),
+                Locked: column.Frozen));
         }
 
         return options;
@@ -484,7 +555,7 @@ else
     private string HeaderClasses(CdDataGridColumn<TItem> col)
     {
         var classes = new List<string> { "cd-grid-cell" };
-        if (col.Frozen) classes.Add("cd-grid-cell--frozen");
+        if (IsFrozen(col)) classes.Add("cd-grid-cell--frozen");
         if (IsSortable(col)) classes.Add("cd-grid-cell--sortable");
         if (!string.IsNullOrEmpty(col.HeaderClass)) classes.Add(col.HeaderClass!);
         return string.Join(' ', classes);
@@ -495,7 +566,7 @@ else
     private string CellClasses(CdDataGridColumn<TItem> col)
     {
         var classes = new List<string> { "cd-grid-cell" };
-        if (col.Frozen) classes.Add("cd-grid-cell--frozen");
+        if (IsFrozen(col)) classes.Add("cd-grid-cell--frozen");
         if (!string.IsNullOrEmpty(col.CellClass)) classes.Add(col.CellClass!);
         return string.Join(' ', classes);
     }
