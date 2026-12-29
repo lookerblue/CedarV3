@@ -1,3 +1,5 @@
+/* 数据网格根容器：纵向排列，占满父容器高度。
+   Data grid root: vertical flex container filling its parent. */
 .cd-grid {
     display: flex;
     flex-direction: column;
@@ -5,13 +7,16 @@
     min-height: 0;
 }
 
+/* 滚动区域：承载表格和滚动条，负责水平及垂直滚动。
+   Scroll area: hosts the table and scrollbars and handles horizontal and vertical scrolling. */
 .cd-grid-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
     border: 1px solid var(--bs-border-color);
     border-radius: var(--bs-border-radius);
-    /* Firefox: always visible; lighter idle, darker while scrolling */
+    /* Firefox：滚动条始终显示；空闲时颜色较浅，滚动时颜色较深。
+       Firefox: always visible; lighter idle, darker while scrolling. */
     scrollbar-width: thin;
     scrollbar-color: #e9ecef transparent;
 }
@@ -20,7 +25,8 @@
     scrollbar-color: #cdd4db transparent;
 }
 
-/* WebKit (Chrome/Edge): always visible; lighter idle, darker on hover/scroll */
+/* WebKit（Chrome/Edge）：滚动条始终显示；空闲时较浅，悬停或滚动时较深。
+   WebKit (Chrome/Edge): always visible; lighter idle, darker on hover/scroll. */
 .cd-grid-body::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -40,8 +46,11 @@
     background: #cdd4db;
 }
 
-/* `separate` is required so sticky header/frozen-column borders scroll correctly.
+/* 必须使用 separate，才能让粘性表头和冻结列边框在滚动时正确绘制。
+   `separate` is required so sticky header/frozen-column borders scroll correctly.
+   auto 会让未设置固定宽度的列按内容自适应；min-width 保证内容较少时表格仍铺满容器，
    `auto` sizes columns without an explicit Width to their content; min-width keeps
+   内容较宽时出现水平滚动。
    the table filling the container when content is short and scrolls when wide. */
 .cd-grid-table {
     border-collapse: separate;
@@ -53,7 +62,8 @@
     font-size: 1rem;
 }
 
-/* Cell padding (override Bootstrap table .5rem .5rem). */
+/* 单元格内边距，覆盖 Bootstrap 表格的 .5rem .5rem。
+   Cell padding (override Bootstrap table .5rem .5rem). */
 .cd-grid-table th,
 .cd-grid-table td {
     padding: 0.5rem 0.75rem;
@@ -63,13 +73,15 @@
     font-size: var(--cd-font-size-sm);
 }
 
-/* Vertical lines between columns. */
+/* 列之间的竖向分隔线。
+   Vertical lines between columns. */
 .cd-grid-table th:not(:last-child),
 .cd-grid-table td:not(:last-child) {
     border-right: 1px solid var(--bs-border-color);
 }
 
-/* Fixed header. */
+/* 固定表头。
+   Fixed header. */
 .cd-grid-table thead th {
     position: sticky;
     top: 0;
@@ -86,7 +98,8 @@
     background-color: #eceff1;
 }
 
-/* Selection column. */
+/* 选择列。
+   Selection column. */
 .cd-grid-cell--select {
     width: 3rem;
     min-width: 3rem;
@@ -98,7 +111,8 @@
     cursor: pointer;
 }
 
-/* Enlarged click target: the label fills the whole selection cell. */
+/* 扩大点击区域：label 铺满整个选择单元格。
+   Enlarged click target: the label fills the whole selection cell. */
 .cd-grid-check-label {
     position: absolute;
     inset: 0;
@@ -109,35 +123,42 @@
     margin: 0;
 }
 
-/* Sort indicator. */
+/* 排序指示图标。
+   Sort indicator. */
 .cd-grid-sort {
     margin-left: 0.25rem;
     font-size: 0.7rem;
     color: var(--bs-secondary-color, #6c757d);
 }
 
-/* Frozen columns (left offsets are applied by CdDataGrid.razor.js). */
+/* 冻结列：left 偏移由 CdDataGrid.razor.js 动态计算并写入。
+   Frozen columns (left offsets are applied by CdDataGrid.razor.js). */
 .cd-grid-table .cd-grid-cell--frozen {
     position: sticky;
     z-index: 1;
 }
 
+/* 表头冻结列层级高于数据行冻结列，保证表头覆盖其上方内容。
+   Header frozen cells sit above body frozen cells so the header covers content beneath it. */
 .cd-grid-table thead th.cd-grid-cell--frozen {
     z-index: 3;
 }
 
-/* Visual separator after the frozen region (last frozen cell), only when the
+/* 冻结区域末尾的分隔线：只有表格实际出现水平滚动时才显示。
+   Visual separator after the frozen region (last frozen cell), only when the
    grid actually scrolls horizontally. */
 .cd-grid-body.cd-grid-hscroll .cd-grid-table .cd-grid-cell--frozen-last {
     box-shadow: inset -1px 0 0 0 var(--cd-grid-freeze-divider, #b8c4d4);
 }
 
-/* Selected row. Opaque so frozen cells don't show scrolled content through. */
+/* 选中行：使用不透明背景，避免冻结单元格透出滚动内容。
+   Selected row. Opaque so frozen cells don't show scrolled content through. */
 .cd-grid-table tbody tr.cd-grid-row--selected td {
     background-color: #e7f1ff;
 }
 
-/* Already-owned rows are readable and checked, but cannot be selected. */
+/* 已包含行：正常显示并勾选，但不可再选择。
+   Already-owned rows are readable and checked, but cannot be selected. */
 .cd-grid-table tbody tr.cd-grid-row--included td {
     background-color: #f5f5f5;
     color: var(--bs-secondary-color, #6c757d);
@@ -147,7 +168,9 @@
     opacity: 0.7;
 }
 
-/* Row hover (opt-in via .cd-grid--row-hover; background-color so it also
+/* 行悬停：通过 .cd-grid--row-hover 开启；使用 background-color 以便
+   对粘性/冻结单元格同样生效。
+   Row hover (opt-in via .cd-grid--row-hover; background-color so it also
    applies to sticky/frozen cells). */
 .cd-grid--row-hover tbody tr:hover td {
     background-color: #ececec;
@@ -157,7 +180,8 @@
     background-color: #d9e7fb;
 }
 
-/* Empty state. */
+/* 空数据状态。
+   Empty state. */
 .cd-grid-empty {
     text-align: center;
     color: var(--bs-secondary-color, #6c757d);

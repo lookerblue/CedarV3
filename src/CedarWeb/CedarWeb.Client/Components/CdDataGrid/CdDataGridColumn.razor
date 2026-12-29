@@ -1,21 +1,58 @@
+@*
+    数据网格列定义。
+    Data grid column definition.
+
+    该组件本身不输出界面，只保存列配置并在首次隐藏渲染时注册到父级 CdDataGrid；
+    This component renders no UI itself; it stores column configuration and registers itself with the parent CdDataGrid on the first hidden render.
+    真正的表头、单元格、排序和列顺序由 CdDataGrid 统一渲染。
+    The actual headers, cells, sorting, and column order are rendered by CdDataGrid.
+*@
+
 @typeparam TItem
 @attribute [CascadingTypeParameter(nameof(TItem))]
 @using CedarWeb.Client.Components.CdDataGrid
 @using System.Linq.Expressions
 
 @code {
+    // 父级 CdDataGrid 通过级联参数注入，用于注册当前列。
+    // The parent CdDataGrid is injected through a cascading parameter and used to register this column.
     [CascadingParameter]
     internal CdDataGrid<TItem>? Grid { get; set; }
 
+    // 稳定列标识，用于自定义列顺序和后续布局持久化；不要使用可能变化的显示文本。
+    // Stable column identifier used for custom column order and future layout persistence; do not use mutable display text.
     [Parameter] public string? Key { get; set; }
+
+    // 表头显示标题；通常由 DTO 的 DisplayAttribute 提供。
+    // Header display title; usually supplied by the DTO's DisplayAttribute.
     [Parameter] public string Title { get; set; } = "";
+
+    // 排序表达式；组件从表达式属性名推导接口排序字段。
+    // Sort expression; the component derives the API sort field from the member name.
     [Parameter] public Expression<Func<TItem, object>>? SortBy { get; set; }
+
+    // 固定列宽；设置后同时作为 width 和 min-width。
+    // Fixed column width; when set, it is used as both width and min-width.
     [Parameter] public string? Width { get; set; }
+
+    // 是否冻结在左侧；冻结列不参与 ColumnOrder，始终排在普通列之前。
+    // Whether the column is frozen on the left; frozen columns are excluded from ColumnOrder and always stay before regular columns.
     [Parameter] public bool Frozen { get; set; }
+
+    // 表头单元格附加 CSS 类。
+    // Additional CSS classes for the header cell.
     [Parameter] public string? HeaderClass { get; set; }
+
+    // 数据单元格附加 CSS 类。
+    // Additional CSS classes for data cells.
     [Parameter] public string? CellClass { get; set; }
+
+    // 单元格内容模板。
+    // Cell content template.
     [Parameter] public RenderFragment<TItem> CellTemplate { get; set; } = default!;
 
+    // 初始化时把当前列注册到父级网格，保证列只注册一次。
+    // Registers this column with the parent grid once during initialization.
     protected override void OnInitialized()
     {
         Grid?.AddColumn(this);
