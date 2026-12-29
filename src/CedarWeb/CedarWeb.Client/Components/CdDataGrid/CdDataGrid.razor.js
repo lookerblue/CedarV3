@@ -37,7 +37,9 @@ export function measure(root) {
     for (var i = 0; i < headerCells.length; i++) {
         if (headerCells[i].classList.contains('cd-grid-cell--frozen')) {
             offsets[i] = offset;
-            offset += headerCells[i].offsetWidth;
+            // 使用包含小数像素的实际宽度，避免 offsetWidth 取整造成相邻冻结列重叠或出现缝隙。
+            // Use the actual fractional width so offsetWidth rounding does not make adjacent frozen columns overlap or leave gaps.
+            offset += headerCells[i].getBoundingClientRect().width;
             lastFrozen = i;
         } else {
             offsets[i] = null;
