@@ -67,11 +67,14 @@
     }
 
     <div class="cd-admin-list-search mb-2">
-        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
+        <CdSearchPanel Fields="SearchFields"
+                       OnSearch="OnSearchAsync"
+                       OnCustomizeColumns="OpenColumnChooser" />
     </div>
 
     <div class="cd-admin-list-grid mb-1">
-        <CdDataGrid Items="Items"
+        <CdDataGrid @ref="_gridRef"
+                    Items="Items"
                     Height="100%"
                     RowKey="@(u => u.Id)"
                     SortField="@SortBy"
@@ -191,6 +194,16 @@
 
         <CdMessageHost />
     }
+
+    @if (_customizingColumns)
+    {
+        <CdModal Title="自定义列" OnClose="CancelColumnChooser" Size="CdModalSize.Large">
+            <CdColumnChooserDialog Columns="_columnOptions"
+                                   VisibleKeys="_columnOrder"
+                                   OnApply="ApplyColumnOrder"
+                                   OnCancel="CancelColumnChooser" />
+        </CdModal>
+    }
 </div>
 
 @code {
@@ -206,6 +219,9 @@
     private readonly Dictionary<string, UserListItemDto> _knownUsers = new(StringComparer.Ordinal);
     private UserEditDialog? editDialog;
     private UserCreateDialog? createDialog;
+    private CdDataGrid<UserListItemDto>? _gridRef;
+    private bool _customizingColumns;
+    private IReadOnlyList<CdGridColumnOption> _columnOptions = Array.Empty<CdGridColumnOption>();
 
     // 当前布局中可见普通列的完整列表和显示顺序，后续由“自定义列”对话框更新。
     // Complete visible regular-column list and display order for the current layout; updated by the custom-columns dialog later.
@@ -273,6 +289,39 @@
         }
 
         CloseEditModal();
+    }
+
+    // 打开自定义列对话框，读取当前网格的列元数据。
+    // Opens the custom-columns dialog and reads the current grid's column metadata.
+    private void OpenColumnChooser()
+    {
+        if (_gridRef is null)
+        {
+            return;
+        }
+
+        _columnOptions = _gridRef.GetColumnOptions();
+        _customizingColumns = true;
+    }
+
+    // 应用对话框返回的可见普通列顺序。
+    // Applies the visible regular-column order returned by the dialog.
+    private void ApplyColumnOrder(IReadOnlyList<string> order)
+    {
+        if (order.Count == 0)
+        {
+            return;
+        }
+
+        _columnOrder = order.ToList();
+        _customizingColumns = false;
+    }
+
+    // 取消自定义列编辑，放弃对话框内的临时修改。
+    // Cancels custom column editing and discards temporary dialog changes.
+    private void CancelColumnChooser()
+    {
+        _customizingColumns = false;
     }
 
     private async Task RequestCloseCreateModal()

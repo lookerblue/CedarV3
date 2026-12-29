@@ -1,0 +1,316 @@
+@*
+    自定义列对话框。
+    Custom columns dialog.
+
+    左侧显示备用普通字段，右侧顶部显示冻结列，右侧其余部分显示当前普通字段。
+    The left side shows available regular columns; the right side shows frozen columns at the top and visible regular columns below.
+    左侧字段 + 右侧普通字段 = 全部普通字段。
+    Left columns plus right regular columns equal all regular columns.
+    冻结列由系统固定，不参与移动和隐藏。
+    Frozen columns are fixed by the system and cannot be moved or hidden.
+*@
+
+<div class="cd-column-chooser">
+    <div class="cd-column-chooser-panel">
+        <div class="cd-column-chooser-header">
+            <span>备用显示字段</span>
+            <span class="badge text-bg-light">@LeftOptions.Count</span>
+        </div>
+        <div class="cd-column-chooser-list">
+            @if (LeftOptions.Count == 0)
+            {
+                <div class="cd-column-chooser-empty">没有备用字段</div>
+            }
+            else
+            {
+                @foreach (var option in LeftOptions)
+                {
+                    <div class="cd-column-chooser-row" @key="option.Key">
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input"
+                                   checked="@_selectedLeft.Contains(option.Key)"
+                                   @onchange="(e) => OnLeftCheckedChanged(option.Key, e)" />
+                            <span>@option.Title</span>
+                        </label>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="cd-column-chooser-transfer">
+        <button type="button" class="btn btn-outline-light btn-sm"
+                disabled="@(_selectedLeft.Count == 0)"
+                @onclick="MoveToRight"
+                title="移到当前显示字段"
+                aria-label="移到当前显示字段">
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm"
+                disabled="@(!CanMoveToLeft)"
+                @onclick="MoveToLeft"
+                title="@(CanMoveToLeft ? "移到备用显示字段" : "至少保留一个普通显示字段")"
+                aria-label="移到备用显示字段">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="cd-column-chooser-panel">
+        <div class="cd-column-chooser-header">
+            <span>当前显示字段</span>
+            <span class="badge text-bg-light">@(FixedOptions.Count + RightOptions.Count)</span>
+        </div>
+        <div class="cd-column-chooser-list">
+            @if (FixedOptions.Count > 0)
+            {
+                <div class="cd-column-chooser-section-label">固定列</div>
+                @foreach (var option in FixedOptions)
+                {
+                    <div class="cd-column-chooser-row cd-column-chooser-row--fixed" @key="option.Key">
+                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                        <span class="cd-column-chooser-fixed-title">@option.Title</span>
+                    </div>
+                }
+            }
+
+            <div class="cd-column-chooser-section-label">普通字段</div>
+            @if (RightOptions.Count == 0)
+            {
+                <div class="cd-column-chooser-empty">没有普通显示字段</div>
+            }
+            else
+            {
+                @foreach (var option in RightOptions)
+                {
+                    var index = _visibleKeys.IndexOf(option.Key);
+                    <div class="cd-column-chooser-row" @key="option.Key">
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input"
+                                   checked="@_selectedRight.Contains(option.Key)"
+                                   @onchange="(e) => OnRightCheckedChanged(option.Key, e)" />
+                            <span>@option.Title</span>
+                        </label>
+                        <div class="cd-column-chooser-order-buttons">
+                            <button type="button" class="btn btn-outline-light btn-xs px-2"
+                                    disabled="@(index <= 0)"
+                                    @onclick="() => MoveUp(option.Key)"
+                                    title="上移"
+                                    aria-label="@("上移 " + option.Title)">
+                                <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-light btn-xs px-2"
+                                    disabled="@(index >= _visibleKeys.Count - 1)"
+                                    @onclick="() => MoveDown(option.Key)"
+                                    title="下移"
+                                    aria-label="@("下移 " + option.Title)">
+                                <i class="bi bi-arrow-down" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<div class="cd-column-chooser-footer">
+    <div class="cd-column-chooser-hint text-danger small">
+        @if (_visibleKeys.Count == 0)
+        {
+            <span>至少保留一个普通显示字段</span>
+        }
+    </div>
+    <div class="cd-column-chooser-actions">
+        <button type="button" class="btn btn-outline-light btn-sm" @onclick="CancelAsync">取消</button>
+        <button type="button" class="btn btn-primary btn-sm"
+                disabled="@(_visibleKeys.Count == 0)"
+                @onclick="ConfirmAsync">确定</button>
+    </div>
+</div>
+
+@code {
+    // 全部列元数据，包括固定列和普通列。
+    // All column metadata, including fixed and regular columns.
+    [Parameter] public IReadOnlyList<CdGridColumnOption> Columns { get; set; } = Array.Empty<CdGridColumnOption>();
+
+    // 当前可见普通列的顺序；为 null 时表示显示全部普通列。
+    // Current visible regular-column order; null means all regular columns are visible.
+    [Parameter] public IReadOnlyList<string>? VisibleKeys { get; set; }
+
+    // 确认后回传新的普通列顺序。
+    // Returns the new regular-column order after confirmation.
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnApply { get; set; }
+
+    // 取消时通知父级关闭对话框。
+    // Notifies the parent to close the dialog when cancelled.
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    // 右侧普通列顺序，最终会写入 ColumnOrder。
+    // Right-side regular-column order, eventually written to ColumnOrder.
+    private readonly List<string> _visibleKeys = new();
+
+    // 左、右两栏的复选框选中状态。
+    // Checkbox selection state for the left and right lists.
+    private readonly HashSet<string> _selectedLeft = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _selectedRight = new(StringComparer.Ordinal);
+
+    // 普通列 Key 到字段元数据的映射。
+    // Map from regular-column Key to field metadata.
+    private readonly Dictionary<string, CdGridColumnOption> _optionsByKey = new(StringComparer.Ordinal);
+
+    // 固定列和普通列分别保存，保持各自默认顺序。
+    // Fixed and regular columns are stored separately in their default order.
+    private IReadOnlyList<CdGridColumnOption> _fixedOptions = Array.Empty<CdGridColumnOption>();
+    private IReadOnlyList<CdGridColumnOption> _regularOptions = Array.Empty<CdGridColumnOption>();
+
+    // 左侧备用字段：全部普通列减去右侧可见普通列，始终按默认顺序。
+    // Left available fields: all regular columns minus visible regular columns, always in default order.
+    private IReadOnlyList<CdGridColumnOption> LeftOptions
+        => _regularOptions
+            .Where(option => !_visibleKeys.Contains(option.Key))
+            .ToList();
+
+    // 右侧普通字段：按 _visibleKeys 顺序输出。
+    // Right regular fields: output in _visibleKeys order.
+    private IReadOnlyList<CdGridColumnOption> RightOptions
+        => _visibleKeys
+            .Select(key => _optionsByKey[key])
+            .ToList();
+
+    // 固定列元数据。
+    // Metadata for fixed columns.
+    private IReadOnlyList<CdGridColumnOption> FixedOptions => _fixedOptions;
+
+    // 只有当右侧仍有至少一个普通字段保留时，才允许向左移动。
+    // Moving left is allowed only when at least one regular column remains visible.
+    private bool CanMoveToLeft
+        => _selectedRight.Count > 0
+            && _visibleKeys.Count - _selectedRight.Count > 0;
+
+    protected override void OnInitialized()
+    {
+        // 按默认声明顺序拆分固定列和普通列。
+        // Split fixed and regular columns in default declaration order.
+        _fixedOptions = Columns.Where(option => option.Frozen).ToList();
+        _regularOptions = Columns.Where(option => !option.Frozen).ToList();
+
+        foreach (var option in _regularOptions)
+        {
+            _optionsByKey.TryAdd(option.Key, option);
+        }
+
+        if (VisibleKeys is null)
+        {
+            // ColumnOrder 为 null 时，右侧显示全部普通列。
+            // When ColumnOrder is null, show all regular columns on the right.
+            _visibleKeys.AddRange(_regularOptions.Select(option => option.Key));
+            return;
+        }
+
+        // 不在 VisibleKeys 中的普通列会出现在左侧；无效、重复 Key 被忽略。
+        // Regular columns absent from VisibleKeys appear on the left; invalid and duplicate keys are ignored.
+        foreach (var key in VisibleKeys)
+        {
+            if (string.IsNullOrWhiteSpace(key)
+                || !_optionsByKey.ContainsKey(key)
+                || _visibleKeys.Contains(key))
+            {
+                continue;
+            }
+
+            _visibleKeys.Add(key);
+        }
+    }
+
+    private void OnLeftCheckedChanged(string key, ChangeEventArgs e)
+    {
+        if (e.Value is bool selected && selected)
+        {
+            _selectedLeft.Add(key);
+        }
+        else
+        {
+            _selectedLeft.Remove(key);
+        }
+    }
+
+    private void OnRightCheckedChanged(string key, ChangeEventArgs e)
+    {
+        if (e.Value is bool selected && selected)
+        {
+            _selectedRight.Add(key);
+        }
+        else
+        {
+            _selectedRight.Remove(key);
+        }
+    }
+
+    private void MoveToRight()
+    {
+        if (_selectedLeft.Count == 0)
+        {
+            return;
+        }
+
+        // 按左侧默认顺序追加到右侧末尾。
+        // Append selected fields to the end of the right list in their default left-side order.
+        var keys = _regularOptions
+            .Where(option => _selectedLeft.Contains(option.Key))
+            .Select(option => option.Key)
+            .ToList();
+
+        _visibleKeys.AddRange(keys);
+        _selectedLeft.Clear();
+        _selectedRight.Clear();
+    }
+
+    private void MoveToLeft()
+    {
+        if (!CanMoveToLeft)
+        {
+            return;
+        }
+
+        _visibleKeys.RemoveAll(key => _selectedRight.Contains(key));
+        _selectedLeft.Clear();
+        _selectedRight.Clear();
+    }
+
+    private void MoveUp(string key)
+    {
+        var index = _visibleKeys.IndexOf(key);
+        if (index <= 0)
+        {
+            return;
+        }
+
+        (_visibleKeys[index - 1], _visibleKeys[index]) = (_visibleKeys[index], _visibleKeys[index - 1]);
+    }
+
+    private void MoveDown(string key)
+    {
+        var index = _visibleKeys.IndexOf(key);
+        if (index < 0 || index >= _visibleKeys.Count - 1)
+        {
+            return;
+        }
+
+        (_visibleKeys[index + 1], _visibleKeys[index]) = (_visibleKeys[index], _visibleKeys[index + 1]);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_visibleKeys.Count == 0)
+        {
+            return;
+        }
+
+        await OnApply.InvokeAsync(_visibleKeys.ToList());
+    }
+
+    private async Task CancelAsync()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}

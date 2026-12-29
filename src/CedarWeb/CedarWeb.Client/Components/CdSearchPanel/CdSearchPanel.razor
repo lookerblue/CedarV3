@@ -100,7 +100,8 @@
                             </button>
                         </li>
                         <li>
-                            <button type="button" class="dropdown-item">
+                            <button type="button" class="dropdown-item"
+                                    @onclick="() => OnCustomizeColumns.InvokeAsync()">
                                 <i class="bi bi-layout-three-columns me-2 text-black-50 " aria-hidden="true"></i>
                                 自定义列
                             </button>
@@ -134,6 +135,12 @@
     /// Raised with the current condition list when Search or Reset is clicked.
     /// </summary>
     [Parameter] public EventCallback<IReadOnlyList<CdSearchCondition>> OnSearch { get; set; }
+
+    /// <summary>
+    /// 点击布局菜单中的“自定义列”时通知父页面。
+    /// Notifies the parent page when "Customize columns" is clicked in the layout menu.
+    /// </summary>
+    [Parameter] public EventCallback OnCustomizeColumns { get; set; }
 
     // 当前查询条件和面板显示状态 / Current search conditions and panel display state.
     private readonly List<CdSearchCondition> _conditions = new();
