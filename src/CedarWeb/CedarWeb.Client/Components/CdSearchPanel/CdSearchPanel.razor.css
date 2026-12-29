@@ -3,12 +3,14 @@
     border: 1px solid var(--bs-border-color);
     border-radius: var(--bs-border-radius);
     background-color: #fff;
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* 展开状态下的查询条件区域 / Query condition area in the expanded state. */
 .cd-search-panel-body {
     padding: 0.75rem;
+    border-top-left-radius: calc(var(--bs-border-radius) - 1px);
+    border-top-right-radius: calc(var(--bs-border-radius) - 1px);
     background-color: var(--bs-light);
 }
 
@@ -18,12 +20,16 @@
     flex-wrap: nowrap;
     align-items: center;
     padding: 0 0.75rem 0.75rem;
+    border-bottom-left-radius: calc(var(--bs-border-radius) - 1px);
+    border-bottom-right-radius: calc(var(--bs-border-radius) - 1px);
     background-color: var(--bs-light);
 }
 
 /* 收缩后仅显示工具栏，需要补足顶部间距 / The toolbar is alone when collapsed, so add top spacing. */
 .cd-search-panel--collapsed .cd-search-panel-toolbar {
     padding-top: 0.75rem;
+    border-top-left-radius: calc(var(--bs-border-radius) - 1px);
+    border-top-right-radius: calc(var(--bs-border-radius) - 1px);
 }
 
 /* 搜索条件摘要容器 / Container for the search condition summary. */
@@ -52,6 +58,27 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
     white-space: normal;
+}
+
+/* 查询操作组 / Query action group. */
+.cd-search-panel-query-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+}
+
+/* 布局管理组 / Layout management group. */
+.cd-search-panel-layout-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+}
+
+/* 布局下拉列表宽度 / Width of the layout dropdown. */
+.cd-search-panel-layout-select {
+    width: 10rem;
 }
 
 /* 预留的底栏样式 / Reserved footer style. */

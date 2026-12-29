@@ -67,16 +67,21 @@
     }
 
     <div class="cd-admin-list-search mb-2">
-        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
+        <CdSearchPanel Fields="SearchFields"
+                       OnSearch="OnSearchAsync"
+                       OnCustomizeColumns="OpenColumnChooser" />
     </div>
 
     <div class="cd-admin-list-grid mb-1">
-        <CdDataGrid Items="Items"
+        <CdDataGrid @ref="_gridRef"
+                    Items="Items"
                     Height="100%"
                     RowKey="@(u => u.Id)"
                     SortField="@SortBy"
                     SortDescending="@SortDescending"
                     OnSortChanged="OnSortChangedAsync"
+                    ColumnOrder="_columnOrder"
+                    FrozenColumnKeys="_frozenColumnKeys"
                     SelectedItems="SelectedItems"
                     SelectedItemsChanged="OnSelectedItemsChanged"
                     PersistSelection="@SelectionMode"
@@ -111,22 +116,22 @@
                     </CellTemplate>
                 </CdDataGridColumn>
             }
-            <CdDataGridColumn TItem="UserListItemDto" Title="用户名" SortBy="u => u.UserName">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.UserName)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))" SortBy="u => u.UserName">
                 <CellTemplate>@context.UserName</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="邮箱" SortBy="u => u.Email">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.Email)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))" SortBy="u => u.Email">
                 <CellTemplate>@context.Email</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="手机号" SortBy="u => u.PhoneNumber">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.PhoneNumber)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))" SortBy="u => u.PhoneNumber">
                 <CellTemplate>@context.PhoneNumber</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="邮箱已确认" SortBy="u => u.EmailConfirmed">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.EmailConfirmed)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))" SortBy="u => u.EmailConfirmed">
                 <CellTemplate>@(context.EmailConfirmed ? "是" : "否")</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="启用锁定" SortBy="u => u.LockoutEnabled">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.LockoutEnabled)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))" SortBy="u => u.LockoutEnabled">
                 <CellTemplate>@(context.LockoutEnabled ? "是" : "否")</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="角色">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.Roles)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Roles))">
                 <CellTemplate>
                     @if (context.Roles is null || context.Roles.Count == 0)
                     {
@@ -141,7 +146,7 @@
                     }
                 </CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="UserListItemDto" Title="锁定结束时间" SortBy="u => u.LockoutEnd">
+            <CdDataGridColumn TItem="UserListItemDto" Key="@nameof(UserListItemDto.LockoutEnd)" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnd))" SortBy="u => u.LockoutEnd">
                 <CellTemplate>@context.LockoutEnd</CellTemplate>
             </CdDataGridColumn>
         </CdDataGrid>
@@ -190,6 +195,17 @@
 
         <CdMessageHost />
     }
+
+    @if (_customizingColumns)
+    {
+        <CdModal Title="自定义列" OnClose="CancelColumnChooser" Size="CdModalSize.Large">
+            <CdColumnChooserDialog Columns="_columnOptions"
+                                   VisibleKeys="_columnOrder"
+                                   FrozenKeys="_frozenColumnKeys"
+                                   OnApply="ApplyColumnLayout"
+                                   OnCancel="CancelColumnChooser" />
+        </CdModal>
+    }
 </div>
 
 @code {
@@ -205,16 +221,36 @@
     private readonly Dictionary<string, UserListItemDto> _knownUsers = new(StringComparer.Ordinal);
     private UserEditDialog? editDialog;
     private UserCreateDialog? createDialog;
+    private CdDataGrid<UserListItemDto>? _gridRef;
+    private bool _customizingColumns;
+    private IReadOnlyList<CdGridColumnOption> _columnOptions = Array.Empty<CdGridColumnOption>();
+
+    // 当前布局中可见普通非冻结列的完整列表和显示顺序，后续由“自定义列”对话框更新。
+    // Complete visible regular non-frozen column list and display order for the current layout; updated by the custom-columns dialog later.
+    private IReadOnlyList<string> _columnOrder = new[]
+    {
+        nameof(UserListItemDto.UserName),
+        nameof(UserListItemDto.Email),
+        nameof(UserListItemDto.PhoneNumber),
+        nameof(UserListItemDto.EmailConfirmed),
+        nameof(UserListItemDto.LockoutEnabled),
+        nameof(UserListItemDto.LockoutEnd),
+        nameof(UserListItemDto.Roles),
+    };
+
+    // 当前布局中用户冻结的普通列顺序，后续由“自定义列”对话框更新。
+    // User-frozen regular column order for the current layout; updated by the custom-columns dialog later.
+    private IReadOnlyList<string> _frozenColumnKeys = Array.Empty<string>();
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {
-        new CdSearchField("用户名", "userName", CdSearchFieldType.String),
-        new CdSearchField("邮箱", "email", CdSearchFieldType.String),
-        new CdSearchField("手机号", "phoneNumber", CdSearchFieldType.String),
-        new CdSearchField("用户ID", "id", CdSearchFieldType.Guid),
-        new CdSearchField("邮箱已确认", "emailConfirmed", CdSearchFieldType.Bool),
-        new CdSearchField("启用锁定", "lockoutEnabled", CdSearchFieldType.Bool),
-        new CdSearchField("锁定结束时间", "lockoutEnd", CdSearchFieldType.DateTime),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.UserName), "userName", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.Email), "email", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber), "phoneNumber", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.Id), "id", CdSearchFieldType.Guid),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed), "emailConfirmed", CdSearchFieldType.Bool),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled), "lockoutEnabled", CdSearchFieldType.Bool),
+        new CdSearchField(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnd), "lockoutEnd", CdSearchFieldType.DateTime),
     };
 
     protected override void OnParametersSet()
@@ -259,6 +295,40 @@
         }
 
         CloseEditModal();
+    }
+
+    // 打开自定义列对话框，读取当前网格的列元数据。
+    // Opens the custom-columns dialog and reads the current grid's column metadata.
+    private void OpenColumnChooser()
+    {
+        if (_gridRef is null)
+        {
+            return;
+        }
+
+        _columnOptions = _gridRef.GetColumnOptions();
+        _customizingColumns = true;
+    }
+
+    // 应用对话框返回的可见普通列顺序和用户冻结列顺序。
+    // Applies the visible regular-column order and user-frozen column order returned by the dialog.
+    private void ApplyColumnLayout(CdGridColumnLayout layout)
+    {
+        if (layout.ColumnOrder.Count == 0)
+        {
+            return;
+        }
+
+        _columnOrder = layout.ColumnOrder.ToList();
+        _frozenColumnKeys = layout.FrozenColumnKeys.ToList();
+        _customizingColumns = false;
+    }
+
+    // 取消自定义列编辑，放弃对话框内的临时修改。
+    // Cancels custom column editing and discards temporary dialog changes.
+    private void CancelColumnChooser()
+    {
+        _customizingColumns = false;
     }
 
     private async Task RequestCloseCreateModal()

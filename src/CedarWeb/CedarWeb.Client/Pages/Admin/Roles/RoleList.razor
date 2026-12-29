@@ -66,16 +66,21 @@
     }
 
     <div class="cd-admin-list-search mb-2">
-        <CdSearchPanel Fields="SearchFields" OnSearch="OnSearchAsync" />
+        <CdSearchPanel Fields="SearchFields"
+                       OnSearch="OnSearchAsync"
+                       OnCustomizeColumns="OpenColumnChooser" />
     </div>
 
     <div class="cd-admin-list-grid mb-1">
-        <CdDataGrid Items="Items"
+        <CdDataGrid @ref="_gridRef"
+                    Items="Items"
                     Height="100%"
                     RowKey="@(r => r.Id)"
                     SortField="@SortBy"
                     SortDescending="@SortDescending"
                     OnSortChanged="OnSortChangedAsync"
+                    ColumnOrder="_columnOrder"
+                    FrozenColumnKeys="_frozenColumnKeys"
                     SelectedItems="SelectedItems"
                     SelectedItemsChanged="OnSelectedItemsChanged"
                     PersistSelection="@SelectionMode"
@@ -110,13 +115,13 @@
                     </CellTemplate>
                 </CdDataGridColumn>
             }
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色名" SortBy="r => r.Name">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.Name)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name))" SortBy="r => r.Name">
                 <CellTemplate>@context.Name</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="用户数量">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.UserCount)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.UserCount))">
                 <CellTemplate>@context.UserCount</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Title="角色ID" SortBy="r => r.Id">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.Id)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id))" SortBy="r => r.Id">
                 <CellTemplate>@context.Id</CellTemplate>
             </CdDataGridColumn>
         </CdDataGrid>
@@ -165,6 +170,17 @@
 
         <CdMessageHost />
     }
+
+    @if (_customizingColumns)
+    {
+        <CdModal Title="自定义列" OnClose="CancelColumnChooser" Size="CdModalSize.Large">
+            <CdColumnChooserDialog Columns="_columnOptions"
+                                   VisibleKeys="_columnOrder"
+                                   FrozenKeys="_frozenColumnKeys"
+                                   OnApply="ApplyColumnLayout"
+                                   OnCancel="CancelColumnChooser" />
+        </CdModal>
+    }
 </div>
 
 @code {
@@ -175,8 +191,8 @@
 
     private static readonly IReadOnlyList<CdSearchField> SearchFields = new[]
     {
-        new CdSearchField("角色名", "name", CdSearchFieldType.String),
-        new CdSearchField("角色ID", "id", CdSearchFieldType.Guid),
+        new CdSearchField(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name), "name", CdSearchFieldType.String),
+        new CdSearchField(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id), "id", CdSearchFieldType.Guid),
     };
 
     private HashSet<string> _selectedRoleIds = new(StringComparer.Ordinal);
@@ -186,6 +202,22 @@
     private readonly Dictionary<string, RoleAdminListItemDto> _knownRoles = new(StringComparer.Ordinal);
     private RoleEditDialog? editDialog;
     private RoleCreateDialog? createDialog;
+    private CdDataGrid<RoleAdminListItemDto>? _gridRef;
+    private bool _customizingColumns;
+    private IReadOnlyList<CdGridColumnOption> _columnOptions = Array.Empty<CdGridColumnOption>();
+
+    // 当前布局中可见普通非冻结列的完整列表和显示顺序，后续由“自定义列”对话框更新。
+    // Complete visible regular non-frozen column list and display order for the current layout; updated by the custom-columns dialog later.
+    private IReadOnlyList<string> _columnOrder = new[]
+    {
+        nameof(RoleAdminListItemDto.Name),
+        nameof(RoleAdminListItemDto.UserCount),
+        nameof(RoleAdminListItemDto.Id),
+    };
+
+    // 当前布局中用户冻结的普通列顺序，后续由“自定义列”对话框更新。
+    // User-frozen regular column order for the current layout; updated by the custom-columns dialog later.
+    private IReadOnlyList<string> _frozenColumnKeys = Array.Empty<string>();
 
     protected override void OnParametersSet()
     {
@@ -229,6 +261,40 @@
         }
 
         CloseEditModal();
+    }
+
+    // 打开自定义列对话框，读取当前网格的列元数据。
+    // Opens the custom-columns dialog and reads the current grid's column metadata.
+    private void OpenColumnChooser()
+    {
+        if (_gridRef is null)
+        {
+            return;
+        }
+
+        _columnOptions = _gridRef.GetColumnOptions();
+        _customizingColumns = true;
+    }
+
+    // 应用对话框返回的可见普通列顺序和用户冻结列顺序。
+    // Applies the visible regular-column order and user-frozen column order returned by the dialog.
+    private void ApplyColumnLayout(CdGridColumnLayout layout)
+    {
+        if (layout.ColumnOrder.Count == 0)
+        {
+            return;
+        }
+
+        _columnOrder = layout.ColumnOrder.ToList();
+        _frozenColumnKeys = layout.FrozenColumnKeys.ToList();
+        _customizingColumns = false;
+    }
+
+    // 取消自定义列编辑，放弃对话框内的临时修改。
+    // Cancels custom column editing and discards temporary dialog changes.
+    private void CancelColumnChooser()
+    {
+        _customizingColumns = false;
     }
 
     private async Task RequestCloseCreateModal()

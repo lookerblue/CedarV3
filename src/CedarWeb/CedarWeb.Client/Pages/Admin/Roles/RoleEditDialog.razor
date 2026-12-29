@@ -20,7 +20,7 @@ else if (model is not null)
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
-                            <label class="form-label small">角色名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                            <label class="form-label small">@(CdDisplayName.Get<RoleItemDto>(r => r.Name)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
                             <div class="cd-field">
                                 <InputText @bind-Value="model.Name" class="form-control form-control-sm" />
                                 <CdValidationMessage For="() => model.Name" />
@@ -38,13 +38,13 @@ else if (model is not null)
                                     SelectedItems="selectedOwnedUsers"
                                     SelectedItemsChanged="OnOwnedUsersChanged"
                                     RowKey="@(u => u.Id)" Height="220px" Small="true" RowHover="false">
-                            <CdDataGridColumn TItem="RoleUserDto" Title="用户名">
+                            <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))">
                                 <CellTemplate Context="user">@user.UserName</CellTemplate>
                             </CdDataGridColumn>
-                            <CdDataGridColumn TItem="RoleUserDto" Title="邮箱">
+                            <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))">
                                 <CellTemplate Context="user">@user.Email</CellTemplate>
                             </CdDataGridColumn>
-                            <CdDataGridColumn TItem="RoleUserDto" Title="手机号">
+                            <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))">
                                 <CellTemplate Context="user">@user.PhoneNumber</CellTemplate>
                             </CdDataGridColumn>
                         </CdDataGrid>

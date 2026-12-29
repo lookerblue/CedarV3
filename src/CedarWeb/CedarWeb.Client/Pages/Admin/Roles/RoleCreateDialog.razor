@@ -9,7 +9,7 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-3">
-                        <label class="form-label small">角色名 <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                        <label class="form-label small">@(CdDisplayName.Get<RoleItemDto>(r => r.Name)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
                         <div class="cd-field">
                             <InputText @bind-Value="model.Name" class="form-control form-control-sm" />
                             <CdValidationMessage For="() => model.Name" />

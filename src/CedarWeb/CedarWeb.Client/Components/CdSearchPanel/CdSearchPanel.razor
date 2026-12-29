@@ -10,6 +10,7 @@
     - 重置搜索条件 / Reset search conditions
     - 收起时显示有效条件摘要 / Show a summary of effective conditions while collapsed
     - 保证至少保留一个查询条件 / Ensure at least one search condition is retained
+    - 展示布局管理控件（仅样式） / Show layout management controls (visual only)
 *@
 
 @using CedarWeb.Client.Components.CdMessage
@@ -62,17 +63,58 @@
         }
         else
         {
-            @* 展开状态：显示添加、搜索、重置操作 / Expanded state: show add, search, and reset actions. *@
-            <button type="button" class="btn btn-outline-success btn-sm ms-4" @onclick="Add">
-                <i class="bi bi-plus-circle" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="btn btn-success btn-sm" @onclick="Search">
-                <i class="bi bi-search" aria-hidden="true"></i>
-                搜索
-            </button>
-            <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
-                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-            </button>
+            @* 查询组：添加、搜索、重置 / Query group: add, search, and reset actions. *@
+            <div class="cd-search-panel-query-actions ms-4">
+                <label class="form-label small mb-0 text-muted">查询</label>
+                <button type="button" class="btn btn-outline-success btn-sm" @onclick="Add">
+                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-success btn-sm" @onclick="Search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    搜索
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm" @onclick="Reset">
+                    <i class="bi bi-arrow-clockwise text-black-50" aria-hidden="true"></i>
+                </button>
+            </div>
+            @* 布局组：布局选择、布局管理菜单 / Layout group: layout selection and layout management menu. *@
+            <div class="cd-search-panel-layout-actions ms-4">
+                <label class="form-label small mb-0 text-muted" for="@_layoutSelectId">布局</label>
+                <select class="form-select form-select-sm cd-search-panel-layout-select"
+                        id="@_layoutSelectId">
+                    <option selected>默认布局</option>
+                </select>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-light btn-sm dropdown-toggle"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="布局管理"
+                            title="布局管理">
+                        <i class="bi bi-gear text-black-50" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <button type="button" class="dropdown-item">
+                                <i class="bi bi-gear me-2 text-black-50" aria-hidden="true"></i>
+                                布局管理
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item"
+                                    @onclick="() => OnCustomizeColumns.InvokeAsync()">
+                                <i class="bi bi-layout-three-columns me-2 text-black-50 " aria-hidden="true"></i>
+                                自定义列
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item">
+                                <i class="bi bi-floppy me-2 text-black-50" aria-hidden="true"></i>
+                                保存当前布局
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         }
     </div>
 
@@ -94,8 +136,15 @@
     /// </summary>
     [Parameter] public EventCallback<IReadOnlyList<CdSearchCondition>> OnSearch { get; set; }
 
+    /// <summary>
+    /// 点击布局菜单中的“自定义列”时通知父页面。
+    /// Notifies the parent page when "Customize columns" is clicked in the layout menu.
+    /// </summary>
+    [Parameter] public EventCallback OnCustomizeColumns { get; set; }
+
     // 当前查询条件和面板显示状态 / Current search conditions and panel display state.
     private readonly List<CdSearchCondition> _conditions = new();
+    private readonly string _layoutSelectId = $"cd-search-layout-{Guid.NewGuid():N}";
     private const string SummarySeparator = "·";
     private bool _isCollapsed;
 

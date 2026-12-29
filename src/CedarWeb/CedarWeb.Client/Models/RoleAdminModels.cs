@@ -4,8 +4,13 @@ namespace CedarWeb.Client.Models;
 
 public sealed class RoleAdminListItemDto
 {
+    [Display(Name = "角色ID")]
     public string Id { get; set; } = "";
+
+    [Display(Name = "角色名")]
     public string Name { get; set; } = "";
+
+    [Display(Name = "用户数量")]
     public int UserCount { get; set; }
 }
 

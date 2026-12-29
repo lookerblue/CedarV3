@@ -1,0 +1,516 @@
+@*
+    自定义列对话框。
+    Custom columns dialog.
+
+    左侧显示备用普通字段，右侧顶部显示冻结列，右侧其余部分显示当前普通字段。
+    The left side shows available regular columns; the right side shows frozen columns at the top and visible regular columns below.
+    左侧字段 + 右侧普通字段 + 冻结列 = 全部列。
+    Left columns plus right regular columns plus frozen columns equal all columns.
+    系统固定列始终锁定；用户冻结列可以取消冻结。冻结列不参与上下排序。
+    System-fixed columns stay locked; user-frozen columns can be unfrozen. Frozen columns do not participate in up/down ordering.
+*@
+
+<div class="cd-column-chooser">
+    <div class="cd-column-chooser-panel">
+        <div class="cd-column-chooser-header">
+            @* 顶部全选复选框用于批量勾选左侧所有备用字段。 *@
+            @* The header select-all checkbox selects all available fields on the left. *@
+            <label class="cd-column-chooser-select-all">
+                <input type="checkbox" class="form-check-input"
+                       checked="@AllLeftSelected"
+                       disabled="@(LeftOptions.Count == 0)"
+                       @onchange="OnLeftSelectAllChanged"
+                       title="全选备用显示字段"
+                       aria-label="全选备用显示字段" />
+                <span>备用显示字段</span>
+            </label>
+            <span class="badge text-bg-light">@LeftOptions.Count</span>
+        </div>
+        <div class="cd-column-chooser-list">
+            @if (LeftOptions.Count == 0)
+            {
+                <div class="cd-column-chooser-empty">没有备用字段</div>
+            }
+            else
+            {
+                @foreach (var option in LeftOptions)
+                {
+                    <div class="cd-column-chooser-row" @key="@("left-" + option.Key)">
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input"
+                                   checked="@_selectedLeft.Contains(option.Key)"
+                                   @onchange="(e) => OnLeftCheckedChanged(option.Key, e)" />
+                            <span>@option.Title</span>
+                        </label>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="cd-column-chooser-transfer">
+        <button type="button" class="btn btn-outline-light btn-sm"
+                disabled="@(_selectedLeft.Count == 0)"
+                @onclick="MoveToRight"
+                title="移到当前显示字段"
+                aria-label="移到当前显示字段">
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm"
+                disabled="@(!CanMoveToLeft)"
+                @onclick="MoveToLeft"
+                title="@(CanMoveToLeft ? "移到备用显示字段" : "至少保留一个普通显示字段")"
+                aria-label="移到备用显示字段">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="cd-column-chooser-panel">
+        <div class="cd-column-chooser-header">
+            @* 顶部全选复选框用于批量勾选右侧所有普通显示字段，固定列不参与。 *@
+            @* The header select-all checkbox selects all regular fields on the right; fixed columns are not included. *@
+            <label class="cd-column-chooser-select-all">
+                <input type="checkbox" class="form-check-input"
+                       checked="@AllRightSelected"
+                       disabled="@(RightOptions.Count == 0)"
+                       @onchange="OnRightSelectAllChanged"
+                       title="全选当前普通显示字段"
+                       aria-label="全选当前普通显示字段" />
+                <span>当前显示字段</span>
+            </label>
+            <span class="badge text-bg-light">@(_lockedOptions.Count + FrozenOptions.Count + RightOptions.Count)</span>
+        </div>
+        <div class="cd-column-chooser-list">
+            @* 各区域使用不同 Key 前缀，避免字段冻结/解冻时复用不同结构的行 DOM。 *@
+            @* Each section uses a distinct key prefix to avoid reusing row DOM with a different structure when freezing or unfreezing. *@
+            @if (_lockedOptions.Count > 0 || FrozenOptions.Count > 0)
+            {
+                <div class="cd-column-chooser-section-label">冻结列</div>
+                @foreach (var option in _lockedOptions)
+                {
+                    <div class="cd-column-chooser-row cd-column-chooser-row--fixed" @key="@("locked-" + option.Key)">
+                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                        <span class="cd-column-chooser-fixed-title">@option.Title</span>
+                    </div>
+                }
+                @* 用户冻结列显示冻结标志，并提供取消冻结操作。 *@
+                @* User-frozen columns show the frozen marker and provide an unfreeze action. *@
+                @foreach (var option in FrozenOptions)
+                {
+                    <div class="cd-column-chooser-row cd-column-chooser-row--fixed" @key="@("frozen-" + option.Key)">
+                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                        <span class="cd-column-chooser-fixed-title">@option.Title</span>
+                        <button type="button" class="btn btn-outline-light btn-xs px-2"
+                                @onclick="() => Unfreeze(option.Key)"
+                                title="取消冻结"
+                                aria-label="@("取消冻结 " + option.Title)">
+                            <i class="bi bi-unlock" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+            }
+
+            <div class="cd-column-chooser-section-label">普通字段</div>
+            @if (RightOptions.Count == 0)
+            {
+                <div class="cd-column-chooser-empty">没有普通显示字段</div>
+            }
+            else
+            {
+                @foreach (var option in RightOptions)
+                {
+                    <div class="cd-column-chooser-row" @key="@("visible-" + option.Key)">
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input"
+                                   checked="@_selectedRight.Contains(option.Key)"
+                                   @onchange="(e) => OnRightCheckedChanged(option.Key, e)" />
+                            <span>@option.Title</span>
+                        </label>
+                        @* 冻结按钮位于字段右侧；至少保留一个普通显示字段。 *@
+                        @* Freeze button on the right of the field; at least one regular visible field must remain. *@
+                        <button type="button" class="btn btn-outline-light btn-xs px-2"
+                                disabled="@(_visibleKeys.Count <= 1)"
+                                @onclick="() => Freeze(option.Key)"
+                                title="@(_visibleKeys.Count <= 1 ? "至少保留一个普通显示字段" : "冻结")"
+                                aria-label="@("冻结 " + option.Title)">
+                            <i class="bi bi-lock" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    @* 上下移动按钮位于右侧字段栏之外，仅作用于右侧已选中的普通字段。 *@
+    @* Up/down buttons sit outside the right field panel and apply only to selected regular fields in the right panel. *@
+    <div class="cd-column-chooser-order-actions">
+        <button type="button" class="btn btn-outline-light btn-sm"
+                disabled="@(!CanMoveSelectionUp)"
+                @onclick="MoveSelectionUp"
+                title="上移所选字段"
+                aria-label="上移所选字段">
+            <i class="bi bi-arrow-up" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm"
+                disabled="@(!CanMoveSelectionDown)"
+                @onclick="MoveSelectionDown"
+                title="下移所选字段"
+                aria-label="下移所选字段">
+            <i class="bi bi-arrow-down" aria-hidden="true"></i>
+        </button>
+    </div>
+</div>
+
+<div class="cd-column-chooser-footer">
+    @if (_visibleKeys.Count == 0)
+    {
+        <div class="text-danger small text-center">至少保留一个普通显示字段</div>
+    }
+    @* 确认、取消按钮与其它模态窗保持一致并水平居中。 *@
+    @* Confirm and cancel buttons match other modal dialogs and are horizontally centered. *@
+    <div class="d-flex justify-content-center gap-2 mt-3">
+        <div class="cd-post-botton-area">
+            <button type="button" class="btn btn-primary btn-sm"
+                    disabled="@(_visibleKeys.Count == 0)"
+                    @onclick="ConfirmAsync">
+                <i class="bi bi-check-lg" aria-hidden="true"></i>
+                确定
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm" @onclick="CancelAsync">取消</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    // 全部列元数据，包括系统固定列、用户冻结列和普通列。
+    // All column metadata, including system-fixed, user-frozen, and regular columns.
+    [Parameter] public IReadOnlyList<CdGridColumnOption> Columns { get; set; } = Array.Empty<CdGridColumnOption>();
+
+    // 当前可见普通非冻结列的顺序；为 null 时表示显示全部普通非冻结列。
+    // Current visible regular non-frozen column order; null means all regular non-frozen columns are visible.
+    [Parameter] public IReadOnlyList<string>? VisibleKeys { get; set; }
+
+    // 当前用户冻结的普通列顺序；为 null 时根据列元数据推断。
+    // Current user-frozen regular column order; inferred from metadata when null.
+    [Parameter] public IReadOnlyList<string>? FrozenKeys { get; set; }
+
+    // 确认后回传新的普通列顺序和用户冻结列顺序。
+    // Returns the new regular-column order and user-frozen column order after confirmation.
+    [Parameter] public EventCallback<CdGridColumnLayout> OnApply { get; set; }
+
+    // 取消时通知父级关闭对话框。
+    // Notifies the parent to close the dialog when cancelled.
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    // 右侧普通非冻结列顺序，最终会写入 ColumnOrder。
+    // Right-side regular non-frozen column order, eventually written to ColumnOrder.
+    private readonly List<string> _visibleKeys = new();
+
+    // 用户冻结的普通列顺序，最终会写入 FrozenColumnKeys。
+    // User-frozen regular column order, eventually written to FrozenColumnKeys.
+    private readonly List<string> _frozenKeys = new();
+
+    // 左、右两栏的复选框选中状态。
+    // Checkbox selection state for the left and right lists.
+    private readonly HashSet<string> _selectedLeft = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _selectedRight = new(StringComparer.Ordinal);
+
+    // 普通列 Key 到字段元数据的映射。
+    // Map from regular-column Key to field metadata.
+    private readonly Dictionary<string, CdGridColumnOption> _optionsByKey = new(StringComparer.Ordinal);
+
+    // 系统固定列和可配置普通列分别保存，保持各自默认顺序。
+    // System-fixed and configurable regular columns are stored separately in their default order.
+    private IReadOnlyList<CdGridColumnOption> _lockedOptions = Array.Empty<CdGridColumnOption>();
+    private IReadOnlyList<CdGridColumnOption> _regularOptions = Array.Empty<CdGridColumnOption>();
+
+    // 左侧备用字段：全部普通列减去右侧可见字段和用户冻结字段，始终按默认顺序。
+    // Left available fields: all regular columns minus visible and user-frozen columns, always in default order.
+    private IReadOnlyList<CdGridColumnOption> LeftOptions
+        => _regularOptions
+            .Where(option => !_visibleKeys.Contains(option.Key) && !_frozenKeys.Contains(option.Key))
+            .ToList();
+
+    // 右侧普通字段：按 _visibleKeys 顺序输出。
+    // Right regular fields: output in _visibleKeys order.
+    private IReadOnlyList<CdGridColumnOption> RightOptions
+        => _visibleKeys
+            .Select(key => _optionsByKey[key])
+            .ToList();
+
+    // 用户冻结字段：按 _frozenKeys 顺序输出。
+    // User-frozen fields: output in _frozenKeys order.
+    private IReadOnlyList<CdGridColumnOption> FrozenOptions
+        => _frozenKeys
+            .Select(key => _optionsByKey[key])
+            .ToList();
+
+    // 左侧备用字段是否全部选中。
+    // Whether all available fields on the left are selected.
+    private bool AllLeftSelected
+        => LeftOptions.Count > 0
+            && LeftOptions.All(option => _selectedLeft.Contains(option.Key));
+
+    // 右侧普通字段是否全部选中；固定列不参与全选。
+    // Whether all regular fields on the right are selected; fixed columns are not part of select-all.
+    private bool AllRightSelected
+        => RightOptions.Count > 0
+            && RightOptions.All(option => _selectedRight.Contains(option.Key));
+
+    // 右侧选中字段的最上面和最下面索引，用于批量移动边界。
+    // Topmost and bottommost indexes of selected right-side fields, used as batch movement boundaries.
+    private int FirstSelectedIndex
+        => _visibleKeys.FindIndex(key => _selectedRight.Contains(key));
+
+    private int LastSelectedIndex
+        => _visibleKeys.FindLastIndex(key => _selectedRight.Contains(key));
+
+    // 选区最上面一个字段已到顶部时，不能继续上移。
+    // Cannot move up when the topmost selected field is already at the top.
+    private bool CanMoveSelectionUp
+        => _selectedRight.Count > 0 && FirstSelectedIndex > 0;
+
+    // 选区最下面一个字段已到底部时，不能继续下移。
+    // Cannot move down when the bottommost selected field is already at the bottom.
+    private bool CanMoveSelectionDown
+        => _selectedRight.Count > 0 && LastSelectedIndex < _visibleKeys.Count - 1;
+
+    // 只有当右侧仍有至少一个普通字段保留时，才允许向左移动。
+    // Moving left is allowed only when at least one regular column remains visible.
+    private bool CanMoveToLeft
+        => _selectedRight.Count > 0
+            && _visibleKeys.Count - _selectedRight.Count > 0;
+
+    protected override void OnInitialized()
+    {
+        // 系统固定列不可配置；其余列包括用户冻结列和普通列。
+        // System-fixed columns are not configurable; all other columns include user-frozen and regular columns.
+        _lockedOptions = Columns.Where(option => option.Locked).ToList();
+        _regularOptions = Columns.Where(option => !option.Locked).ToList();
+
+        foreach (var option in _regularOptions)
+        {
+            _optionsByKey.TryAdd(option.Key, option);
+        }
+
+        // 初始化用户冻结列；优先使用父页面传入的顺序，否则使用列元数据推断。
+        // Initialize user-frozen columns from the parent-supplied order, falling back to column metadata.
+        var initialFrozenKeys = FrozenKeys
+            ?? _regularOptions.Where(option => option.Frozen).Select(option => option.Key);
+        foreach (var key in initialFrozenKeys)
+        {
+            if (string.IsNullOrWhiteSpace(key)
+                || !_optionsByKey.ContainsKey(key)
+                || _frozenKeys.Contains(key))
+            {
+                continue;
+            }
+
+            _frozenKeys.Add(key);
+        }
+
+        if (VisibleKeys is null)
+        {
+            // VisibleKeys 为 null 时，右侧显示全部未冻结普通列。
+            // When VisibleKeys is null, show all non-frozen regular columns on the right.
+            foreach (var option in _regularOptions)
+            {
+                if (!_frozenKeys.Contains(option.Key) && !_visibleKeys.Contains(option.Key))
+                {
+                    _visibleKeys.Add(option.Key);
+                }
+            }
+
+            return;
+        }
+
+        // 不在 VisibleKeys 中的普通列会出现在左侧；冻结列、无效 Key 和重复 Key 被忽略。
+        // Regular columns absent from VisibleKeys appear on the left; frozen keys, invalid keys, and duplicate keys are ignored.
+        foreach (var key in VisibleKeys)
+        {
+            if (string.IsNullOrWhiteSpace(key)
+                || !_optionsByKey.ContainsKey(key)
+                || _frozenKeys.Contains(key)
+                || _visibleKeys.Contains(key))
+            {
+                continue;
+            }
+
+            _visibleKeys.Add(key);
+        }
+    }
+
+    private void OnLeftCheckedChanged(string key, ChangeEventArgs e)
+    {
+        if (e.Value is bool selected && selected)
+        {
+            _selectedLeft.Add(key);
+        }
+        else
+        {
+            _selectedLeft.Remove(key);
+        }
+    }
+
+    private void OnRightCheckedChanged(string key, ChangeEventArgs e)
+    {
+        if (e.Value is bool selected && selected)
+        {
+            _selectedRight.Add(key);
+        }
+        else
+        {
+            _selectedRight.Remove(key);
+        }
+    }
+
+    // 左侧全选/取消全选。
+    // Selects or clears all fields on the left.
+    private void OnLeftSelectAllChanged(ChangeEventArgs e)
+    {
+        var selected = e.Value is bool value && value;
+        _selectedLeft.Clear();
+        if (!selected)
+        {
+            return;
+        }
+
+        foreach (var option in LeftOptions)
+        {
+            _selectedLeft.Add(option.Key);
+        }
+    }
+
+    // 右侧普通字段全选/取消全选。
+    // Selects or clears all regular fields on the right.
+    private void OnRightSelectAllChanged(ChangeEventArgs e)
+    {
+        var selected = e.Value is bool value && value;
+        _selectedRight.Clear();
+        if (!selected)
+        {
+            return;
+        }
+
+        foreach (var option in RightOptions)
+        {
+            _selectedRight.Add(option.Key);
+        }
+    }
+
+    private void MoveToRight()
+    {
+        if (_selectedLeft.Count == 0)
+        {
+            return;
+        }
+
+        // 按左侧默认顺序追加到右侧末尾。
+        // Append selected fields to the end of the right list in their default left-side order.
+        var keys = _regularOptions
+            .Where(option => _selectedLeft.Contains(option.Key))
+            .Select(option => option.Key)
+            .ToList();
+
+        _visibleKeys.AddRange(keys);
+        _selectedLeft.Clear();
+        _selectedRight.Clear();
+    }
+
+    private void MoveToLeft()
+    {
+        if (!CanMoveToLeft)
+        {
+            return;
+        }
+
+        _visibleKeys.RemoveAll(key => _selectedRight.Contains(key));
+        _selectedLeft.Clear();
+        _selectedRight.Clear();
+    }
+
+    // 冻结右侧普通字段：从可见普通列表移除，并追加到用户冻结列表末尾。
+    // Freezes a right-side regular field: removes it from the visible regular list and appends it to the end of the user-frozen list.
+    private void Freeze(string key)
+    {
+        if (_visibleKeys.Count <= 1 || !_visibleKeys.Remove(key))
+        {
+            return;
+        }
+
+        _selectedRight.Remove(key);
+        if (!_frozenKeys.Contains(key))
+        {
+            _frozenKeys.Add(key);
+        }
+    }
+
+    // 取消冻结：从用户冻结列表移除，并放到右侧普通列表最前面。
+    // Unfreezes a field: removes it from the user-frozen list and places it at the front of the right regular list.
+    private void Unfreeze(string key)
+    {
+        if (!_frozenKeys.Remove(key))
+        {
+            return;
+        }
+
+        _selectedRight.Remove(key);
+        if (!_visibleKeys.Contains(key))
+        {
+            _visibleKeys.Insert(0, key);
+        }
+    }
+
+    // 批量上移所选字段：按最上面和最下面选中项计算选区范围。
+    // Batch-move selected fields up: the selected range is calculated from its topmost and bottommost items.
+    // 选区整体上移一位，范围上方字段移动到范围下方；选中字段之间的相对顺序保持不变。
+    // The whole range moves up by one; the item above the range moves below it, while selected fields keep their relative order.
+    private void MoveSelectionUp()
+    {
+        var first = FirstSelectedIndex;
+        var last = LastSelectedIndex;
+        if (first <= 0 || last < 0)
+        {
+            return;
+        }
+
+        var preceding = _visibleKeys[first - 1];
+        _visibleKeys.RemoveAt(first - 1);
+        _visibleKeys.Insert(last, preceding);
+    }
+
+    // 批量下移所选字段：按最上面和最下面选中项计算选区范围。
+    // Batch-move selected fields down: the selected range is calculated from its topmost and bottommost items.
+    // 选区整体下移一位，范围下方字段移动到范围上方；选中字段之间的相对顺序保持不变。
+    // The whole range moves down by one; the item below the range moves above it, while selected fields keep their relative order.
+    private void MoveSelectionDown()
+    {
+        var first = FirstSelectedIndex;
+        var last = LastSelectedIndex;
+        if (first < 0 || last >= _visibleKeys.Count - 1)
+        {
+            return;
+        }
+
+        var following = _visibleKeys[last + 1];
+        _visibleKeys.RemoveAt(last + 1);
+        _visibleKeys.Insert(first, following);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_visibleKeys.Count == 0)
+        {
+            return;
+        }
+
+        await OnApply.InvokeAsync(new CdGridColumnLayout(
+            _visibleKeys.ToList(),
+            _frozenKeys.ToList()));
+    }
+
+    private async Task CancelAsync()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}
