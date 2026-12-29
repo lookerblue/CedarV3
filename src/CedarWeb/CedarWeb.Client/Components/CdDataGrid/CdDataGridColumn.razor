@@ -19,8 +19,8 @@
     [CascadingParameter]
     internal CdDataGrid<TItem>? Grid { get; set; }
 
-    // 稳定列标识，用于自定义列顺序和后续布局持久化；不要使用可能变化的显示文本。
-    // Stable column identifier used for custom column order and future layout persistence; do not use mutable display text.
+    // 稳定列标识，用于 ColumnOrder 中的可见性和显示顺序，以及后续布局持久化；不要使用可能变化的显示文本。
+    // Stable column identifier used for visibility and display order in ColumnOrder, plus future layout persistence; do not use mutable display text.
     [Parameter] public string? Key { get; set; }
 
     // 表头显示标题；通常由 DTO 的 DisplayAttribute 提供。

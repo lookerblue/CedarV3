@@ -207,8 +207,8 @@
     private UserEditDialog? editDialog;
     private UserCreateDialog? createDialog;
 
-    // 当前布局的列顺序，后续由布局管理更新。
-    // Column order for the current layout; updated by layout management later.
+    // 当前布局中可见普通列的完整列表和显示顺序，后续由“自定义列”对话框更新。
+    // Complete visible regular-column list and display order for the current layout; updated by the custom-columns dialog later.
     private IReadOnlyList<string> _columnOrder = new[]
     {
         nameof(UserListItemDto.UserName),
