@@ -3,7 +3,7 @@
 :root {
     --cd-font-size-sm: 0.928rem;
     --cd-font-size-xs: 0.875rem;
-    --bs-border-radius-sm: 0.375rem;
+    --bs-border-radius-sm: 0.5rem;
     --cd-btn-disabled-color: #929292;
     --cd-btn-disabled-bg: #e1e1e1;
     --cd-btn-disabled-border-color: #c4c4c4;
