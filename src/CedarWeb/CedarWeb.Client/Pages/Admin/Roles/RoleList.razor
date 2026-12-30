@@ -156,14 +156,14 @@
     {
         @if (EditingId is not null)
         {
-            <CdModal Title="编辑角色" OnClose="RequestCloseEditModal" Size="CdModalSize.Large">
+            <CdModal Title="编辑角色" OnClose="RequestCloseEditModal" Size="CdModalSize.Large" Centered="false">
                 <RoleEditDialog @ref="editDialog" Id="@(EditingId!)" OnSaved="CloseEditModalAndReloadAsync" OnDeleted="CloseEditModalAndReloadAsync" OnClosed="CloseEditModal" />
             </CdModal>
         }
 
         @if (CreatingModal)
         {
-            <CdModal Title="新建角色" OnClose="RequestCloseCreateModal" Size="CdModalSize.Medium">
+            <CdModal Title="新建角色" OnClose="RequestCloseCreateModal" Size="CdModalSize.Medium" Centered="false">
                 <RoleCreateDialog @ref="createDialog" OnSaved="CloseCreateModalAndReloadAsync" OnClosed="CloseCreateModal" />
             </CdModal>
         }

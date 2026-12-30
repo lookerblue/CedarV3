@@ -2,69 +2,117 @@
 @using System.Security.Cryptography
 @using CedarWeb.Client.Pages.Admin.Roles
 
-<div class="card cd-card">
+@* 标签页放在 card 外部，基本信息和角色分别放在标签页内容中。 *@
+@* Tabs sit outside the card, with basic fields and roles in the tab panes. *@
+<ul class="nav nav-tabs cd-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button type="button"
+                class="nav-link @(_activeTab == CreateUserTab.Basic ? "active" : null)"
+                role="tab"
+                aria-selected="@(_activeTab == CreateUserTab.Basic ? "true" : "false")"
+                @onclick="() => SelectTab(CreateUserTab.Basic)">
+            基本
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button"
+                class="nav-link @(_activeTab == CreateUserTab.Roles ? "active" : null)"
+                role="tab"
+                aria-selected="@(_activeTab == CreateUserTab.Roles ? "true" : "false")"
+                @onclick="() => SelectTab(CreateUserTab.Roles)">
+            角色
+        </button>
+    </li>
+</ul>
+<div class="card cd-card cd-card-tabs">
     <div class="card-body">
-        <EditForm Model="model" OnValidSubmit="SaveAsync">
+        <EditForm Model="model" OnValidSubmit="SaveAsync" OnInvalidSubmit="HandleInvalidSubmit">
             <DataAnnotationsValidator />
-            <h6 class="card-title">基本</h6>
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.UserName)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                        <div class="cd-field">
-                            <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
-                            <CdValidationMessage For="() => model.UserName" />
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.Email)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                        <div class="cd-field">
-                            <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
-                            <CdValidationMessage For="() => model.Email" />
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))</label>
-                        <div class="cd-field">
-                            <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
-                            <CdValidationMessage For="() => model.PhoneNumber" />
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small">@(CdDisplayName.Get<CreateUserRequest>(m => m.Password)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                        <div class="d-flex gap-2 align-items-start">
-                            <div class="cd-field flex-grow-1">
-                                <InputText @bind-Value="model.Password" class="form-control form-control-sm" />
-                                <CdValidationMessage For="() => model.Password" />
+            <div class="tab-content">
+                @if (_activeTab == CreateUserTab.Basic)
+                {
+                    @* 基本字段保持两栏布局，按字段顺序从左到右、从上到下排列。 *@
+                    @* Basic fields keep a two-column layout, ordered left-to-right and top-to-bottom. *@
+                    <div class="tab-pane fade show active" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.UserName)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                                    <div class="cd-field">
+                                        <InputText @bind-Value="model.UserName" class="form-control form-control-sm" />
+                                        <CdValidationMessage For="() => model.UserName" />
+                                    </div>
+                                </div>
                             </div>
-                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="GeneratePassword">生成</button>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.Email)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                                    <div class="cd-field">
+                                        <InputText @bind-Value="model.Email" class="form-control form-control-sm" />
+                                        <CdValidationMessage For="() => model.Email" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))</label>
+                                    <div class="cd-field">
+                                        <InputText @bind-Value="model.PhoneNumber" class="form-control form-control-sm" />
+                                        <CdValidationMessage For="() => model.PhoneNumber" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label small">@(CdDisplayName.Get<CreateUserRequest>(m => m.Password)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                                    <div class="d-flex gap-2 align-items-start">
+                                        <div class="cd-field flex-grow-1">
+                                            <InputText @bind-Value="model.Password" class="form-control form-control-sm" />
+                                            <CdValidationMessage For="() => model.Password" />
+                                        </div>
+                                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="GeneratePassword">生成</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label small" for="emailConfirmed">@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))</label>
+                                    <div class="form-check form-switch cd-check-field">
+                                        <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" role="switch" id="emailConfirmed" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label small" for="lockoutEnabled">@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))</label>
+                                    <div class="form-check form-switch cd-check-field">
+                                        <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" role="switch" id="lockoutEnabled" />
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="form-check mb-3">
-                        <InputCheckbox @bind-Value="model.EmailConfirmed" class="form-check-input" id="emailConfirmed" />
-                        <label class="form-check-label small" for="emailConfirmed">@(CdDisplayName.Get<UserListItemDto>(u => u.EmailConfirmed))</label>
+                }
+                else
+                {
+                    @* 角色列表先在本地编辑，保存时进行持久化 / Roles are edited locally and persisted on save. *@
+                    <div class="tab-pane fade show active" role="tabpanel">
+                        <div class="d-flex gap-2 mb-2">
+                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddRoles">添加</button>
+                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedRoles">移除</button>
+                        </div>
+                        <CdDataGrid Items="ownedRoles"
+                                    SelectedItems="selectedOwnedRoles"
+                                    SelectedItemsChanged="OnOwnedRolesChanged"
+                                    RowKey="@(r => r.Id)" Height="360px" Small="true" RowHover="false">
+                            <CdDataGridColumn TItem="RoleItemDto" Title="@(CdDisplayName.Get<RoleItemDto>(r => r.Name))">
+                                <CellTemplate Context="role">@role.Name</CellTemplate>
+                            </CdDataGridColumn>
+                        </CdDataGrid>
                     </div>
-                    <div class="form-check mb-3">
-                        <InputCheckbox @bind-Value="model.LockoutEnabled" class="form-check-input" id="lockoutEnabled" />
-                        <label class="form-check-label small" for="lockoutEnabled">@(CdDisplayName.Get<UserListItemDto>(u => u.LockoutEnabled))</label>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label small">@(CdDisplayName.Get<UserListItemDto>(u => u.Roles))</label>
-                    <div class="d-flex gap-2 mb-2">
-                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddRoles">添加</button>
-                        <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedRoles">移除</button>
-                    </div>
-                    <CdDataGrid Items="ownedRoles"
-                                SelectedItems="selectedOwnedRoles"
-                                SelectedItemsChanged="OnOwnedRolesChanged"
-                                RowKey="@(r => r.Id)" Height="220px" Small="true" RowHover="false">
-                        <CdDataGridColumn TItem="RoleItemDto" Title="@(CdDisplayName.Get<RoleItemDto>(r => r.Name))">
-                            <CellTemplate Context="role">@role.Name</CellTemplate>
-                        </CdDataGridColumn>
-                    </CdDataGrid>
-                </div>
+                }
             </div>
+            @* 保存和取消按钮保持不变，切换标签页时始终可见 / Save and cancel buttons stay unchanged and visible when switching tabs. *@
             <div class="d-flex justify-content-center gap-2 mt-3">
                 <div class="cd-post-botton-area">
                     <button type="submit" class="btn btn-primary btn-sm" disabled="@submitting">
@@ -109,6 +157,18 @@
     private bool confirmingClose;
     private bool submitting;
 
+    // 当前新建用户标签页，默认显示基本信息。
+    // Current create-user tab; basic information is shown by default.
+    private CreateUserTab _activeTab = CreateUserTab.Basic;
+
+    // 新建用户标签枚举。
+    // Create-user tab enum.
+    private enum CreateUserTab
+    {
+        Basic,
+        Roles,
+    }
+
     private bool HasChanges =>
         !string.IsNullOrEmpty(model.UserName)
         || !string.IsNullOrEmpty(model.Email)
@@ -145,6 +205,20 @@
     {
         selectedOwnedRoles = selected;
         StateHasChanged();
+    }
+
+    // 切换新建用户标签页；仅改变显示，不影响表单模型和未保存状态。
+    // Switches the create-user tab; only display changes, without affecting the form model or unsaved state.
+    private void SelectTab(CreateUserTab tab)
+    {
+        _activeTab = tab;
+    }
+
+    // 校验失败时切回基本标签页，确保字段验证消息可见。
+    // Returns to the Basic tab when validation fails so field validation messages are visible.
+    private void HandleInvalidSubmit(EditContext context)
+    {
+        _activeTab = CreateUserTab.Basic;
     }
 
     private IReadOnlyCollection<string> OwnedRoleIds

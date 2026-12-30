@@ -181,14 +181,14 @@
     {
         @if (EditingId is not null)
         {
-            <CdModal Title="编辑用户" OnClose="RequestCloseEditModal" Size="CdModalSize.Large">
+            <CdModal Title="编辑用户" OnClose="RequestCloseEditModal" Size="CdModalSize.Large" Centered="false">
                 <UserEditDialog @ref="editDialog" Id="@(EditingId!)" OnSaved="CloseEditModalAndReloadAsync" OnDeleted="CloseEditModalAndReloadAsync" OnClosed="CloseEditModal" />
             </CdModal>
         }
 
         @if (CreatingModal)
         {
-            <CdModal Title="新建用户" OnClose="RequestCloseCreateModal" Size="CdModalSize.Large">
+            <CdModal Title="新建用户" OnClose="RequestCloseCreateModal" Size="CdModalSize.Large" Centered="false">
                 <UserCreateDialog @ref="createDialog" OnSaved="CloseCreateModalAndReloadAsync" OnClosed="CloseCreateModal" />
             </CdModal>
         }

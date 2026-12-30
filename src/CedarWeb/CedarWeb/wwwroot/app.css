@@ -102,6 +102,38 @@ h1:focus {
     height: auto;
 }
 
+/* 与普通表单控件对齐的单个复选框字段。 / Single checkbox field aligned with regular form controls. */
+.cd-check-field {
+    display: flex;
+    align-items: center;
+    min-height: 2.1rem;
+    padding-left: 0;
+}
+
+.cd-check-field .form-check-input {
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Tabs with an attached card
+   标签页与下方卡片衔接
+   -------------------------------------------------------------------------- */
+.cd-tabs {
+    margin-bottom: 0;
+}
+
+/* 激活标签使用与卡片内容一致的浅色背景，并与卡片顶部融合。 */
+.cd-tabs .nav-link.active {
+    background-color: var(--bs-light);
+    border-bottom-color: var(--bs-light);
+}
+
+.cd-card-tabs {
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
 /* --------------------------------------------------------------------------
    Post button area style
    提交按钮区域样式

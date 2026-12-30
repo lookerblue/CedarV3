@@ -129,6 +129,11 @@ small {
     --bs-btn-disabled-border-color: var(--cd-btn-disabled-border-color);
 }
 
+/* 统一所有 nav-tabs 的上下内边距为 0.4rem。 / Use 0.4rem vertical padding for all nav-tabs. */
+.nav.nav-tabs {
+    --bs-nav-link-padding-y: 0.4rem;
+}
+
 /* 覆盖 bootstrap pagination */
 .page-link {
     border-radius: 0.5rem;

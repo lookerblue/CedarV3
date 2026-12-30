@@ -12,44 +12,76 @@ else if (loadError is not null)
 }
 else if (model is not null)
 {
-    <div class="card cd-card mb-3">
+    @* 标签页放在 card 外部，基本信息和用户分别放在标签页内容中。 *@
+    @* Tabs sit outside the card, with role information and users in the tab panes. *@
+    <ul class="nav nav-tabs cd-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button type="button"
+                    class="nav-link @(_activeTab == RoleEditTab.Basic ? "active" : null)"
+                    role="tab"
+                    aria-selected="@(_activeTab == RoleEditTab.Basic ? "true" : "false")"
+                    @onclick="() => SelectTab(RoleEditTab.Basic)">
+                基本
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button type="button"
+                    class="nav-link @(_activeTab == RoleEditTab.Users ? "active" : null)"
+                    role="tab"
+                    aria-selected="@(_activeTab == RoleEditTab.Users ? "true" : "false")"
+                    @onclick="() => SelectTab(RoleEditTab.Users)">
+                用户
+            </button>
+        </li>
+    </ul>
+    <div class="card cd-card cd-card-tabs mb-3">
         <div class="card-body">
-            <EditForm Model="model" OnValidSubmit="SaveAsync">
+            <EditForm Model="model" OnValidSubmit="SaveAsync" OnInvalidSubmit="HandleInvalidSubmit">
                 <DataAnnotationsValidator />
-                <h6 class="card-title">基本</h6>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label class="form-label small">@(CdDisplayName.Get<RoleItemDto>(r => r.Name)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
-                            <div class="cd-field">
-                                <InputText @bind-Value="model.Name" class="form-control form-control-sm" />
-                                <CdValidationMessage For="() => model.Name" />
+                <div class="tab-content">
+                    @if (_activeTab == RoleEditTab.Basic)
+                    {
+                        <div class="tab-pane fade show active" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label small">@(CdDisplayName.Get<RoleItemDto>(r => r.Name)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+                                        <div class="cd-field">
+                                            <InputText @bind-Value="model.Name" class="form-control form-control-sm" />
+                                            <CdValidationMessage For="() => model.Name" />
+                                        </div>
+                                    </div>
+                                    <div class="form-text">当前用户数：@ownedUsers.Count</div>
+                                </div>
                             </div>
                         </div>
-                        <div class="form-text">当前用户数：@ownedUsers.Count</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small">用户</label>
-                        <div class="d-flex gap-2 mb-2">
-                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddUsers">添加</button>
-                            <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedUsers">移除</button>
+                    }
+                    else
+                    {
+                        @* 用户列表先在本地编辑，保存时持久化 / Users are edited locally and persisted on save. *@
+                        <div class="tab-pane fade show active" role="tabpanel">
+                            <div class="d-flex gap-2 mb-2">
+                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddUsers">添加</button>
+                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedUsers">移除</button>
+                            </div>
+                            <CdDataGrid Items="ownedUsers"
+                                        SelectedItems="selectedOwnedUsers"
+                                        SelectedItemsChanged="OnOwnedUsersChanged"
+                                        RowKey="@(u => u.Id)" Height="360px" Small="true" RowHover="false">
+                                <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))">
+                                    <CellTemplate Context="user">@user.UserName</CellTemplate>
+                                </CdDataGridColumn>
+                                <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))">
+                                    <CellTemplate Context="user">@user.Email</CellTemplate>
+                                </CdDataGridColumn>
+                                <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))">
+                                    <CellTemplate Context="user">@user.PhoneNumber</CellTemplate>
+                                </CdDataGridColumn>
+                            </CdDataGrid>
                         </div>
-                        <CdDataGrid Items="ownedUsers"
-                                    SelectedItems="selectedOwnedUsers"
-                                    SelectedItemsChanged="OnOwnedUsersChanged"
-                                    RowKey="@(u => u.Id)" Height="220px" Small="true" RowHover="false">
-                            <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.UserName))">
-                                <CellTemplate Context="user">@user.UserName</CellTemplate>
-                            </CdDataGridColumn>
-                            <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.Email))">
-                                <CellTemplate Context="user">@user.Email</CellTemplate>
-                            </CdDataGridColumn>
-                            <CdDataGridColumn TItem="RoleUserDto" Title="@(CdDisplayName.Get<UserListItemDto>(u => u.PhoneNumber))">
-                                <CellTemplate Context="user">@user.PhoneNumber</CellTemplate>
-                            </CdDataGridColumn>
-                        </CdDataGrid>
-                    </div>
+                    }
                 </div>
+                @* 保存和取消按钮保持不变，切换标签页时始终可见 / Save and cancel buttons stay unchanged and visible when switching tabs. *@
                 <div class="d-flex justify-content-center gap-2 mt-3">
                     <div class="cd-post-botton-area">
                         <button type="submit" class="btn btn-primary btn-sm" disabled="@saving">
@@ -119,6 +151,18 @@ else if (model is not null)
     private bool saving;
     private string? loadError;
 
+    // 当前编辑角色标签页，默认显示基本信息。
+    // Current edit-role tab; basic information is shown by default.
+    private RoleEditTab _activeTab = RoleEditTab.Basic;
+
+    // 编辑角色标签枚举。
+    // Edit-role tab enum.
+    private enum RoleEditTab
+    {
+        Basic,
+        Users,
+    }
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -153,6 +197,20 @@ else if (model is not null)
     {
         selectedOwnedUsers = selected;
         StateHasChanged();
+    }
+
+    // 切换编辑角色标签页；仅改变显示，不影响表单模型和未保存状态。
+    // Switches the edit-role tab; only display changes, without affecting the form model or unsaved state.
+    private void SelectTab(RoleEditTab tab)
+    {
+        _activeTab = tab;
+    }
+
+    // 校验失败时切回基本标签页，确保字段验证消息可见。
+    // Returns to the Basic tab when validation fails so field validation messages are visible.
+    private void HandleInvalidSubmit(EditContext context)
+    {
+        _activeTab = RoleEditTab.Basic;
     }
 
     private IReadOnlyCollection<string> OwnedUserIds
