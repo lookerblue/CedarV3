@@ -145,7 +145,6 @@
     // 当前查询条件和面板显示状态 / Current search conditions and panel display state.
     private readonly List<CdSearchCondition> _conditions = new();
     private readonly string _layoutSelectId = $"cd-search-layout-{Guid.NewGuid():N}";
-    private const string SummarySeparator = "·";
     private bool _isCollapsed;
 
     /// <summary>
@@ -240,8 +239,8 @@
         => op is CdSearchOperator.IsTrue or CdSearchOperator.IsFalse or CdSearchOperator.IsNull;
 
     /// <summary>
-    /// 将单个查询条件格式化为摘要文本：字段名·操作符·值。
-    /// Formats one condition as summary text in the form field·operator·value.
+    /// 将单个查询条件格式化为摘要文本：(字段名) 操作符 (值)。
+    /// Formats one condition as summary text in the form (field) operator (value).
     /// </summary>
     private static string FormatCondition(CdSearchCondition condition)
     {
@@ -255,7 +254,7 @@
 
         if (IsNoValueOperator(op))
         {
-            return field.Label + SummarySeparator + (op == CdSearchOperator.IsNull ? "为空" : CdSearchOperators.Label(op));
+            return $"({field.Label}) {(op == CdSearchOperator.IsNull ? "为空" : CdSearchOperators.Label(op))}";
         }
 
         if (op == CdSearchOperator.Between)
@@ -266,7 +265,7 @@
                 return "";
             }
 
-            return $"{field.Label}{SummarySeparator}{CdSearchOperators.Label(op)}{SummarySeparator}{start:yyyy-MM-dd} 至 {end:yyyy-MM-dd}";
+            return $"({field.Label}) {CdSearchOperators.Label(op)} ({start:yyyy-MM-dd} 至 {end:yyyy-MM-dd})";
         }
 
         if (!TryGetDisplayValue(condition, out var value))
@@ -274,7 +273,7 @@
             return "";
         }
 
-        return field.Label + SummarySeparator + CdSearchOperators.Label(op) + SummarySeparator + value;
+        return $"({field.Label}) {CdSearchOperators.Label(op)} ({value})";
     }
 
     /// <summary>

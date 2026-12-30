@@ -354,13 +354,16 @@ public sealed class RolesController(RoleManager<IdentityRole> roleManager, Appli
         return query;
     }
 
-    private static IQueryable<IdentityRole> ApplySort(
+    private IQueryable<IdentityRole> ApplySort(
         IQueryable<IdentityRole> query,
         string? sortBy,
         bool sortDesc)
         => sortBy?.ToLowerInvariant() switch
         {
             "id" => sortDesc ? query.OrderByDescending(r => r.Id) : query.OrderBy(r => r.Id),
+            "usercount" => sortDesc
+                ? query.OrderByDescending(r => db.UserRoles.Count(ur => ur.RoleId == r.Id)).ThenBy(r => r.Name)
+                : query.OrderBy(r => db.UserRoles.Count(ur => ur.RoleId == r.Id)).ThenBy(r => r.Name),
             _ => sortDesc ? query.OrderByDescending(r => r.Name) : query.OrderBy(r => r.Name),
         };
 

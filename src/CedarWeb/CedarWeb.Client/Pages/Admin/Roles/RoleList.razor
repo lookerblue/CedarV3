@@ -118,7 +118,7 @@
             <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.Name)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Name))" SortBy="r => r.Name">
                 <CellTemplate>@context.Name</CellTemplate>
             </CdDataGridColumn>
-            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.UserCount)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.UserCount))">
+            <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.UserCount)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.UserCount))" SortBy="r => r.UserCount">
                 <CellTemplate>@context.UserCount</CellTemplate>
             </CdDataGridColumn>
             <CdDataGridColumn TItem="RoleAdminListItemDto" Key="@nameof(RoleAdminListItemDto.Id)" Title="@(CdDisplayName.Get<RoleAdminListItemDto>(r => r.Id))" SortBy="r => r.Id">
