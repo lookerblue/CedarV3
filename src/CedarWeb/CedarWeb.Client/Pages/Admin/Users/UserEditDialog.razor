@@ -47,6 +47,7 @@ else if (model is not null)
                     aria-selected="@(_activeTab == EditTab.Roles ? "true" : "false")"
                     @onclick="() => SelectTab(EditTab.Roles)">
                 角色
+                <span class="badge rounded-pill text-bg-light border align-top">@ownedRoles.Count</span>
             </button>
         </li>
     </ul>

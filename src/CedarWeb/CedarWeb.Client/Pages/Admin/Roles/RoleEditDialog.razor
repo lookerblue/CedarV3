@@ -31,6 +31,7 @@ else if (model is not null)
                     aria-selected="@(_activeTab == RoleEditTab.Users ? "true" : "false")"
                     @onclick="() => SelectTab(RoleEditTab.Users)">
                 用户
+                <span class="badge rounded-pill text-bg-light border align-top">@ownedUsers.Count</span>
             </button>
         </li>
     </ul>
@@ -51,7 +52,6 @@ else if (model is not null)
                                             <CdValidationMessage For="() => model.Name" />
                                         </div>
                                     </div>
-                                    <div class="form-text">当前用户数：@ownedUsers.Count</div>
                                 </div>
                             </div>
                         </div>
