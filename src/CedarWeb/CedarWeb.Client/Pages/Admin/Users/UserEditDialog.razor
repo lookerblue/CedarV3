@@ -112,8 +112,14 @@ else if (model is not null)
                         @* 角色列表先在本地编辑，保存时进行持久化 / Roles are edited locally and persisted on save. *@
                         <div class="tab-pane fade show active" role="tabpanel">
                             <div class="d-flex gap-2 mb-2">
-                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddRoles">添加</button>
-                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedRoles">移除</button>
+                                <button type="button" class="btn btn-outline-success btn-sm" @onclick="OpenAddRoles">
+                                    <i class="bi bi-plus-circle" aria-hidden="true" b-hrltmsgoei=""></i>
+                                    添加
+                                </button>
+                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedRoles">
+                                    <i class="bi bi-dash-circle text-danger" aria-hidden="true" b-hrltmsgoei=""></i>
+                                    移除
+                                </button>
                             </div>
                             <CdDataGrid Items="ownedRoles"
                                         SelectedItems="selectedOwnedRoles"

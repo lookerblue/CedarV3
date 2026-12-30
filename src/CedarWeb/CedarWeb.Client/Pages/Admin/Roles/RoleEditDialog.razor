@@ -61,8 +61,14 @@ else if (model is not null)
                         @* 用户列表先在本地编辑，保存时持久化 / Users are edited locally and persisted on save. *@
                         <div class="tab-pane fade show active" role="tabpanel">
                             <div class="d-flex gap-2 mb-2">
-                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddUsers">添加</button>
-                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedUsers">移除</button>
+                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="OpenAddUsers">
+                                    <i class="bi bi-plus-circle" aria-hidden="true" b-hrltmsgoei=""></i>
+                                    添加
+                                </button>
+                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedUsers">
+                                    <i class="bi bi-dash-circle text-danger" aria-hidden="true" b-hrltmsgoei=""></i>
+                                    移除
+                                </button>
                             </div>
                             <CdDataGrid Items="ownedUsers"
                                         SelectedItems="selectedOwnedUsers"
