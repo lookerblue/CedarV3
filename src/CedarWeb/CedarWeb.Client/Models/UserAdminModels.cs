@@ -42,6 +42,7 @@ public sealed class UserDetailsDto
     public DateTimeOffset? LockoutEnd { get; set; }
     public bool TwoFactorEnabled { get; set; }
     public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<UserClaimDto> Claims { get; set; } = Array.Empty<UserClaimDto>();
     public bool IsLockedOut => LockoutEnd.HasValue && LockoutEnd > DateTimeOffset.UtcNow;
 }
 
@@ -56,6 +57,41 @@ public sealed class RoleItemDto
 public sealed class UpdateUserRolesRequest
 {
     public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
+}
+
+// 用户声明 / User claim.
+public sealed class UserClaimDto
+{
+    public string Type { get; set; } = "";
+    public string Value { get; set; } = "";
+    public string Label { get; set; } = "";
+    public bool IsReadOnly { get; set; }
+}
+
+// 预定义的用户声明类型 / Predefined user claim type.
+public sealed class UserClaimTypeDto
+{
+    public string Type { get; set; } = "";
+    public string Label { get; set; } = "";
+}
+
+// 用户声明请求项 / User claim request item.
+public sealed class UserClaimRequest
+{
+    [Required(ErrorMessage = "请选择声明类型")]
+    [Display(Name = "声明类型")]
+    public string Type { get; set; } = "";
+
+    [Required(ErrorMessage = "请输入声明值")]
+    [StringLength(2048, ErrorMessage = "声明值不能超过 2048 个字符")]
+    [Display(Name = "声明值")]
+    public string Value { get; set; } = "";
+}
+
+// 更新用户声明的完整集合 / Complete set for updating user claims.
+public sealed class UpdateUserClaimsRequest
+{
+    public IReadOnlyList<UserClaimRequest> Claims { get; set; } = Array.Empty<UserClaimRequest>();
 }
 
 public sealed class CreateUserRequest

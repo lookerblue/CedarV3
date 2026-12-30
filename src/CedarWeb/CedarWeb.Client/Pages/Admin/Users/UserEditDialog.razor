@@ -7,6 +7,7 @@
     职责 / Responsibilities:
     - 编辑基本字段 / Edit basic fields
     - 分配角色（本地编辑，点击保存后统一提交） / Assign roles (edited locally and submitted together on save)
+    - 管理用户声明（本地编辑，点击保存后统一提交） / Manage user claims (edited locally and submitted together on save)
     - 重置密码 / Reset password
     - 删除用户 / Delete user
     - 检测未保存更改并在关闭前确认 / Detect unsaved changes and confirm before closing
@@ -48,6 +49,16 @@ else if (model is not null)
                     @onclick="() => SelectTab(EditTab.Roles)">
                 角色
                 <span class="badge rounded-pill text-bg-light border align-top">@ownedRoles.Count</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button type="button"
+                    class="nav-link @(_activeTab == EditTab.Claims ? "active" : null)"
+                    role="tab"
+                    aria-selected="@(_activeTab == EditTab.Claims ? "true" : "false")"
+                    @onclick="() => SelectTab(EditTab.Claims)">
+                声明
+                <span class="badge rounded-pill text-bg-light border align-top">@ownedClaims.Count</span>
             </button>
         </li>
     </ul>
@@ -108,7 +119,7 @@ else if (model is not null)
                             </div>
                         </div>
                     }
-                    else
+                    else if (_activeTab == EditTab.Roles)
                     {
                         @* 角色列表先在本地编辑，保存时进行持久化 / Roles are edited locally and persisted on save. *@
                         <div class="tab-pane fade show active" role="tabpanel">
@@ -128,6 +139,45 @@ else if (model is not null)
                                         RowKey="@(r => r.Id)" Height="360px" Small="true" RowHover="false">
                                 <CdDataGridColumn TItem="RoleItemDto" Title="@(CdDisplayName.Get<RoleItemDto>(r => r.Name))">
                                     <CellTemplate Context="role">@role.Name</CellTemplate>
+                                </CdDataGridColumn>
+                            </CdDataGrid>
+                        </div>
+                    }
+                    else
+                    {
+                        @* 用户声明先在本地编辑，保存时进行持久化 / User claims are edited locally and persisted on save. *@
+                        <div class="tab-pane fade show active" role="tabpanel">
+                            <div class="d-flex gap-2 mb-2">
+                                <button type="button" class="btn btn-outline-success btn-sm"
+                                        @onclick="OpenAddClaim"
+                                        disabled="@(availableClaimTypes.Count == 0)">
+                                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                                    添加
+                                </button>
+                                <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedClaims">
+                                    <i class="bi bi-dash-circle text-danger" aria-hidden="true"></i>
+                                    移除
+                                </button>
+                            </div>
+                            <CdDataGrid Items="ownedClaims"
+                                        SelectedItems="selectedOwnedClaims"
+                                        SelectedItemsChanged="OnOwnedClaimsChanged"
+                                        RowKey="@(c => (c.Type, c.Value))" Height="360px" Small="true" RowHover="false">
+                                <CdDataGridColumn TItem="UserClaimDto" Title="类型">
+                                    <CellTemplate Context="claim">
+                                        <span title="@claim.Type">@claim.Label</span>
+                                    </CellTemplate>
+                                </CdDataGridColumn>
+                                <CdDataGridColumn TItem="UserClaimDto" Title="值">
+                                    <CellTemplate Context="claim">@claim.Value</CellTemplate>
+                                </CdDataGridColumn>
+                                <CdDataGridColumn TItem="UserClaimDto" Title="状态" Width="100px">
+                                    <CellTemplate Context="claim">
+                                        @if (claim.IsReadOnly)
+                                        {
+                                            <span class="badge text-bg-secondary">只读</span>
+                                        }
+                                    </CellTemplate>
                                 </CdDataGridColumn>
                             </CdDataGrid>
                         </div>
@@ -200,10 +250,19 @@ else if (model is not null)
                     OnClosed="CloseAddRoles" />
 }
 
+@* 添加用户声明弹窗 / Add user claim dialog. *@
+@if (addingClaim)
+{
+    <UserClaimDialog ClaimTypes="availableClaimTypes"
+                     ExistingClaims="ownedClaims"
+                     OnSelected="AddClaim"
+                     OnClosed="CloseAddClaim" />
+}
+
 @* 存在未保存更改时的关闭确认 / Close confirmation shown when there are unsaved changes. *@
 @if (confirmingClose)
 {
-    <CdConfirmDialog Title="放弃更改"
+    <CdConfirmDialog Title="放弃更改？"
                      Message="存在尚未保存的数据，确定要离开编辑页面吗？"
                      OnConfirm="ConfirmDiscardAsync"
                      OnCancel="CancelDiscard" />
@@ -239,6 +298,7 @@ else if (model is not null)
     private UpdateUserRequest? model;
     private UpdateUserRequest? initialModel;
     private HashSet<string> initialRoleIds = new(StringComparer.Ordinal);
+    private HashSet<(string Type, string Value)> initialClaimKeys = new();
 
     // 当前编辑标签页，默认显示基本信息。
     // Current edit tab; basic information is shown by default.
@@ -250,6 +310,7 @@ else if (model is not null)
     {
         Basic,
         Roles,
+        Claims,
     }
 
     // 全部角色选项和本地已拥有角色；角色关系在保存时统一提交。
@@ -258,8 +319,15 @@ else if (model is not null)
     private List<RoleItemDto> ownedRoles = new();
     private IReadOnlyList<RoleItemDto> selectedOwnedRoles = Array.Empty<RoleItemDto>();
 
+    // 可管理的声明类型和本地已拥有声明；声明在保存时统一提交。
+    // Manageable claim types and locally owned claims; claims are submitted together on save.
+    private IReadOnlyList<UserClaimTypeDto> availableClaimTypes = Array.Empty<UserClaimTypeDto>();
+    private List<UserClaimDto> ownedClaims = new();
+    private IReadOnlyList<UserClaimDto> selectedOwnedClaims = Array.Empty<UserClaimDto>();
+
     // 弹窗与关闭确认状态 / Dialog and close-confirmation state.
     private bool addingRoles;
+    private bool addingClaim;
     private bool confirmingClose;
 
     // 密码重置使用独立表单，不参与主表单的未保存状态。
@@ -284,12 +352,18 @@ else if (model is not null)
         {
             var userTask = Api.GetUserAsync(Id);
             var rolesTask = RoleApi.GetRoleOptionsAsync();
+            var claimTypesTask = Api.GetUserClaimTypesAsync();
             var user = await userTask;
             allRoles = await rolesTask;
+            availableClaimTypes = await claimTypesTask;
             var userRoleNames = new HashSet<string>(user.Roles ?? Array.Empty<string>(), StringComparer.Ordinal);
             ownedRoles = allRoles
                 .Where(r => userRoleNames.Contains(r.Name))
                 .OrderBy(r => r.Name, StringComparer.Ordinal)
+                .ToList();
+            ownedClaims = (user.Claims ?? Array.Empty<UserClaimDto>())
+                .OrderBy(claim => claim.Type, StringComparer.Ordinal)
+                .ThenBy(claim => claim.Value, StringComparer.Ordinal)
                 .ToList();
             model = new UpdateUserRequest
             {
@@ -327,6 +401,14 @@ else if (model is not null)
         StateHasChanged();
     }
 
+    // 同步声明网格的选中项；仅勾选行不视为未保存更改。
+    // Synchronizes selected claims from the grid; selection alone is not an unsaved change.
+    private void OnOwnedClaimsChanged(IReadOnlyList<UserClaimDto> selected)
+    {
+        selectedOwnedClaims = selected;
+        StateHasChanged();
+    }
+
     // 切换编辑标签页；仅改变显示，不影响表单模型和未保存状态。
     // Switches the edit tab; only display changes, without affecting the form model or unsaved state.
     private void SelectTab(EditTab tab)
@@ -354,6 +436,30 @@ else if (model is not null)
     private void OpenAddRoles()
     {
         addingRoles = true;
+    }
+
+    // 打开添加声明弹窗 / Opens the add-claim dialog.
+    private void OpenAddClaim()
+    {
+        if (availableClaimTypes.Count == 0)
+        {
+            Messages.Show(new CdMessageOptions
+            {
+                Text = "暂无可添加的声明类型",
+                Style = CdMessageStyle.Warning,
+                Icon = "bi bi-exclamation-triangle-fill",
+            });
+            return;
+        }
+
+        addingClaim = true;
+    }
+
+    // 关闭添加声明弹窗，不改变本地声明列表。
+    // Closes the add-claim dialog without changing the local claim list.
+    private void CloseAddClaim()
+    {
+        addingClaim = false;
     }
 
     /// <summary>
@@ -417,6 +523,51 @@ else if (model is not null)
         selectedOwnedRoles = Array.Empty<RoleItemDto>();
     }
 
+    // 将弹窗返回的声明追加到本地列表，按类型和值排序并清空选择。
+    // Appends the claim returned by the dialog to the local list, sorts it, and clears the selection.
+    private Task AddClaim(UserClaimDto claim)
+    {
+        if (!ownedClaims.Any(item =>
+                string.Equals(item.Type, claim.Type, StringComparison.Ordinal)
+                && string.Equals(item.Value, claim.Value, StringComparison.Ordinal)))
+        {
+            ownedClaims.Add(claim);
+            ownedClaims = ownedClaims
+                .OrderBy(item => item.Type, StringComparer.Ordinal)
+                .ThenBy(item => item.Value, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        selectedOwnedClaims = Array.Empty<UserClaimDto>();
+        addingClaim = false;
+        return Task.CompletedTask;
+    }
+
+    // 从本地声明列表移除选中的可编辑项；没有可移除项时显示警告。
+    // Removes selected editable claims from the local list and shows a warning when nothing can be removed.
+    private void RemoveSelectedClaims()
+    {
+        var selectedEditable = selectedOwnedClaims.Where(claim => !claim.IsReadOnly).ToList();
+        if (selectedEditable.Count == 0)
+        {
+            Messages.Show(new CdMessageOptions
+            {
+                Text = selectedOwnedClaims.Count == 0 ? "请选择需要移除的声明" : "系统只读声明不能移除",
+                Style = CdMessageStyle.Warning,
+                Icon = "bi bi-exclamation-triangle-fill",
+            });
+            return;
+        }
+
+        var selectedKeys = selectedEditable
+            .Select(claim => (claim.Type, claim.Value))
+            .ToHashSet();
+        ownedClaims = ownedClaims
+            .Where(claim => claim.IsReadOnly || !selectedKeys.Contains((claim.Type, claim.Value)))
+            .ToList();
+        selectedOwnedClaims = Array.Empty<UserClaimDto>();
+    }
+
     /// <summary>
     /// 关闭请求入口，供取消按钮以及父级模态右上角关闭按钮调用。
     /// 存在未保存更改时先显示确认弹窗，否则立即关闭。
@@ -471,11 +622,15 @@ else if (model is not null)
     /// </summary>
     private bool RolesChanged => !CurrentRoleIds().SetEquals(initialRoleIds);
 
+    // 可编辑声明集合是否与初始集合不同。
+    // Whether the editable claim set differs from the initial set.
+    private bool ClaimsChanged => !CurrentClaimKeys().SetEquals(initialClaimKeys);
+
     /// <summary>
     /// 是否存在任何未保存更改。
     /// Whether there are any unsaved changes.
     /// </summary>
-    private bool HasChanges => BasicChanged || RolesChanged;
+    private bool HasChanges => BasicChanged || RolesChanged || ClaimsChanged;
 
     /// <summary>
     /// 返回当前本地角色 ID 集合。
@@ -483,6 +638,14 @@ else if (model is not null)
     /// </summary>
     private HashSet<string> CurrentRoleIds()
         => ownedRoles.Select(role => role.Id).ToHashSet(StringComparer.Ordinal);
+
+    // 返回当前本地可编辑声明的键集合；只读声明不参与保存比较。
+    // Returns the current local editable claim key set; read-only claims are excluded from save comparisons.
+    private HashSet<(string Type, string Value)> CurrentClaimKeys()
+        => ownedClaims
+            .Where(claim => !claim.IsReadOnly)
+            .Select(claim => (claim.Type, claim.Value))
+            .ToHashSet();
 
     /// <summary>
     /// 记录当前表单和角色快照，作为未保存判断基准。
@@ -499,6 +662,7 @@ else if (model is not null)
             LockoutEnabled = model.LockoutEnabled,
         };
         initialRoleIds = CurrentRoleIds();
+        initialClaimKeys = CurrentClaimKeys();
     }
 
     /// <summary>
@@ -512,7 +676,8 @@ else if (model is not null)
         {
             var basicChanged = BasicChanged;
             var rolesChanged = RolesChanged;
-            if (!basicChanged && !rolesChanged)
+            var claimsChanged = ClaimsChanged;
+            if (!basicChanged && !rolesChanged && !claimsChanged)
             {
                 await CompleteAsync();
                 return;
@@ -528,6 +693,21 @@ else if (model is not null)
                 await Api.UpdateUserRolesAsync(Id, new UpdateUserRolesRequest
                 {
                     Roles = ownedRoles.Select(r => r.Name).ToList(),
+                });
+            }
+
+            if (claimsChanged)
+            {
+                await Api.UpdateUserClaimsAsync(Id, new UpdateUserClaimsRequest
+                {
+                    Claims = ownedClaims
+                        .Where(claim => !claim.IsReadOnly)
+                        .Select(claim => new UserClaimRequest
+                        {
+                            Type = claim.Type,
+                            Value = claim.Value,
+                        })
+                        .ToList(),
                 });
             }
 

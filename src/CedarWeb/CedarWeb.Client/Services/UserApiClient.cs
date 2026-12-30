@@ -67,6 +67,22 @@ public sealed class UserApiClient(HttpClient http)
         await EnsureSuccessAsync(response, ct);
     }
 
+    // 获取可管理的用户声明类型 / Gets manageable user claim types.
+    public async Task<IReadOnlyList<UserClaimTypeDto>> GetUserClaimTypesAsync(CancellationToken ct = default)
+    {
+        using var response = await http.GetAsync("api/users/claim-types", ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<IReadOnlyList<UserClaimTypeDto>>(JsonOptions, ct)
+            ?? Array.Empty<UserClaimTypeDto>();
+    }
+
+    // 更新用户声明 / Updates user claims.
+    public async Task UpdateUserClaimsAsync(string id, UpdateUserClaimsRequest request, CancellationToken ct = default)
+    {
+        using var response = await http.PutAsJsonAsync($"api/users/{Uri.EscapeDataString(id)}/claims", request, JsonOptions, ct);
+        await EnsureSuccessAsync(response, ct);
+    }
+
     public async Task ResetPasswordAsync(string id, ResetPasswordRequest request, CancellationToken ct = default)
     {
         using var response = await http.PostAsJsonAsync($"api/users/{Uri.EscapeDataString(id)}/password", request, JsonOptions, ct);

@@ -1,0 +1,112 @@
+@using CedarWeb.Client.Components.CdMessage
+@using CedarWeb.Client.Components.CdModal
+@using CedarWeb.Client.Models
+
+@inject CdMessageService Messages
+
+<CdModal Title="添加声明" OnClose="CloseAsync" Size="CdModalSize.Small" Centered="false">
+    <EditForm Model="model" OnValidSubmit="AddAsync">
+        <DataAnnotationsValidator />
+        <div class="form-text mb-3">声明保存后将在用户下次登录时生效。</div>
+        <div class="mb-3">
+            <label class="form-label small" for="claimType">@(CdDisplayName.Get<UserClaimRequest>(c => c.Type)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+            <InputSelect @bind-Value="model.Type" id="claimType" class="form-select form-select-sm">
+                @foreach (var claimType in ClaimTypes)
+                {
+                    <option value="@claimType.Type">@claimType.Label</option>
+                }
+            </InputSelect>
+            <CdValidationMessage For="() => model.Type" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label small" for="claimValue">@(CdDisplayName.Get<UserClaimRequest>(c => c.Value)) <span class="text-danger ms-1" title="必填">*</span><span class="visually-hidden">必填</span></label>
+            <InputText @bind-Value="model.Value" id="claimValue" class="form-control form-control-sm" />
+            <CdValidationMessage For="() => model.Value" />
+        </div>
+        <div class="d-flex justify-content-center gap-2 mt-3">
+            <div class="cd-post-botton-area">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check-lg"></i>
+                    确定
+                </button>
+                <button type="button" class="btn btn-outline-light btn-sm" @onclick="CloseAsync">取消</button>
+            </div>
+        </div>
+    </EditForm>
+</CdModal>
+
+@code {
+    /// <summary>
+    /// 允许选择的预定义声明类型。
+    /// Predefined claim types available for selection.
+    /// </summary>
+    [Parameter] public IReadOnlyList<UserClaimTypeDto> ClaimTypes { get; set; } = Array.Empty<UserClaimTypeDto>();
+
+    /// <summary>
+    /// 当前用户已有的声明，用于阻止重复添加。
+    /// Existing claims used to prevent duplicates.
+    /// </summary>
+    [Parameter] public IReadOnlyList<UserClaimDto> ExistingClaims { get; set; } = Array.Empty<UserClaimDto>();
+
+    /// <summary>
+    /// 用户确认添加声明时触发。
+    /// Raised when the user confirms adding a claim.
+    /// </summary>
+    [Parameter] public EventCallback<UserClaimDto> OnSelected { get; set; }
+
+    /// <summary>
+    /// 用户取消或关闭声明弹窗时触发。
+    /// Raised when the user cancels or closes the claim dialog.
+    /// </summary>
+    [Parameter] public EventCallback OnClosed { get; set; }
+
+    private readonly UserClaimRequest model = new();
+
+    protected override void OnInitialized()
+    {
+        model.Type = ClaimTypes.FirstOrDefault()?.Type ?? "";
+    }
+
+    private async Task AddAsync()
+    {
+        var type = model.Type.Trim();
+        var value = model.Value.Trim();
+        if (ExistingClaims.Any(claim =>
+                string.Equals(claim.Type, type, StringComparison.Ordinal)
+                && string.Equals(claim.Value, value, StringComparison.Ordinal)))
+        {
+            Messages.Show(new CdMessageOptions
+            {
+                Text = "该声明已存在",
+                Style = CdMessageStyle.Warning,
+                Icon = "bi bi-exclamation-triangle-fill",
+            });
+            return;
+        }
+
+        var label = ClaimTypes
+            .FirstOrDefault(claimType => string.Equals(claimType.Type, type, StringComparison.Ordinal))
+            ?.Label ?? type;
+        var claim = new UserClaimDto
+        {
+            Type = type,
+            Value = value,
+            Label = label,
+            IsReadOnly = false,
+        };
+
+        if (OnSelected.HasDelegate)
+        {
+            await OnSelected.InvokeAsync(claim);
+        }
+        else
+        {
+            await CloseAsync();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await OnClosed.InvokeAsync();
+    }
+}

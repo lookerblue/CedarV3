@@ -50,9 +50,9 @@
 .cd-search-panel-summary-item {
     max-width: 100%;
     cursor: default;
-    padding: 0.25rem 0.75rem;
+    padding: 0.2rem 0.75rem;
     border: 1px solid var(--bs-border-color);
-    border-radius: 0.75rem;
+    border-radius: 0.6rem;
     background-color: #fff;
     font-size: var(--cd-font-size-sm);
     line-height: 1.4;

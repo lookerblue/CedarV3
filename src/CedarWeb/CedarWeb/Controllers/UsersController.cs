@@ -6,13 +6,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace CedarWeb.Controllers;
 
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = IdentitySeeder.AdministratorRole)]
-public sealed class UsersController(UserManager<ApplicationUser> userManager, ApplicationDbContext db) : ControllerBase
+public sealed class UsersController(UserManager<ApplicationUser> userManager, ApplicationDbContext db, UserClaimCatalog claimCatalog) : ControllerBase
 {
     /// <summary>分页查询用户列表，支持结构化过滤与排序。</summary>
     /// <param name="filters">过滤条件 JSON（CdSearchFilterDto 数组）。</param>
@@ -75,6 +76,12 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
             PageSize = pageSize,
         });
     }
+
+    /// <summary>获取可管理的用户声明类型。</summary>
+    /// <returns>预定义的声明类型列表。</returns>
+    [HttpGet("claim-types")]
+    public ActionResult<IReadOnlyList<UserClaimTypeDto>> GetClaimTypes()
+        => Ok(claimCatalog.Types);
 
     /// <summary>根据 ID 获取单个用户。</summary>
     /// <param name="id">用户 ID。</param>
@@ -220,6 +227,107 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
             if (toAdd.Count > 0)
             {
                 var add = await userManager.AddToRolesAsync(user, toAdd);
+                if (!add.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return IdentityError(add);
+                }
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        return Ok(await ToDto(user));
+    }
+
+    /// <summary>更新用户声明。</summary>
+    /// <param name="id">用户 ID。</param>
+    /// <param name="request">目标可管理声明集合。</param>
+    [HttpPut("{id}/claims")]
+    public async Task<ActionResult<UserDetailsDto>> UpdateClaims(string id, UpdateUserClaimsRequest request)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var requested = new List<UserClaimRequest>();
+        foreach (var item in request.Claims ?? Array.Empty<UserClaimRequest>())
+        {
+            if (item is null)
+            {
+                return BadRequest(new ApiErrorResult { Message = "声明项不能为空" });
+            }
+
+            var type = item.Type?.Trim() ?? "";
+            var value = item.Value?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(type))
+            {
+                return BadRequest(new ApiErrorResult { Message = "声明类型不能为空" });
+            }
+            if (!claimCatalog.IsManageable(type))
+            {
+                return BadRequest(new ApiErrorResult { Message = $"不允许的声明类型：{type}" });
+            }
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return BadRequest(new ApiErrorResult { Message = "声明值不能为空" });
+            }
+            if (type.Length > 256 || value.Length > 2048)
+            {
+                return BadRequest(new ApiErrorResult { Message = "声明类型或声明值超出长度限制" });
+            }
+            if (value.Any(char.IsControl))
+            {
+                return BadRequest(new ApiErrorResult { Message = "声明值不能包含控制字符" });
+            }
+
+            requested.Add(new UserClaimRequest { Type = type, Value = value });
+        }
+
+        var targetSet = requested.Select(item => (item.Type, item.Value)).ToHashSet();
+        if (targetSet.Count != requested.Count)
+        {
+            return BadRequest(new ApiErrorResult { Message = "声明类型和声明值不能重复" });
+        }
+
+        var current = await userManager.GetClaimsAsync(user);
+        var currentManageable = current.Where(claim => claimCatalog.IsManageable(claim.Type)).ToList();
+        var currentSet = currentManageable.Select(claim => (claim.Type, claim.Value)).ToHashSet();
+        var toRemove = currentManageable
+            .Where(claim => !targetSet.Contains((claim.Type, claim.Value)))
+            .ToList();
+        var toAdd = requested
+            .Where(item => !currentSet.Contains((item.Type, item.Value)))
+            .ToList();
+
+        if (toRemove.Count == 0 && toAdd.Count == 0)
+        {
+            return Ok(await ToDto(user));
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        try
+        {
+            foreach (var claim in toRemove)
+            {
+                var remove = await userManager.RemoveClaimAsync(user, claim);
+                if (!remove.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return IdentityError(remove);
+                }
+            }
+
+            foreach (var item in toAdd)
+            {
+                var add = await userManager.AddClaimAsync(user, new Claim(item.Type, item.Value));
                 if (!add.Succeeded)
                 {
                     await transaction.RollbackAsync();
@@ -501,18 +609,33 @@ public sealed class UsersController(UserManager<ApplicationUser> userManager, Ap
         };
 
     /// <summary>把用户实体转换为用户详情 DTO。</summary>
-    private async Task<UserDetailsDto> ToDto(ApplicationUser user) => new()
+    private async Task<UserDetailsDto> ToDto(ApplicationUser user)
     {
-        Id = user.Id,
-        UserName = user.UserName,
-        Email = user.Email,
-        PhoneNumber = user.PhoneNumber,
-        EmailConfirmed = user.EmailConfirmed,
-        LockoutEnabled = user.LockoutEnabled,
-        LockoutEnd = user.LockoutEnd,
-        TwoFactorEnabled = user.TwoFactorEnabled,
-        Roles = (await userManager.GetRolesAsync(user)).ToArray(),
-    };
+        var claims = await userManager.GetClaimsAsync(user);
+        return new UserDetailsDto
+        {
+            Id = user.Id,
+            UserName = user.UserName,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            EmailConfirmed = user.EmailConfirmed,
+            LockoutEnabled = user.LockoutEnabled,
+            LockoutEnd = user.LockoutEnd,
+            TwoFactorEnabled = user.TwoFactorEnabled,
+            Roles = (await userManager.GetRolesAsync(user)).ToArray(),
+            Claims = claims
+                .OrderBy(claim => claim.Type, StringComparer.Ordinal)
+                .ThenBy(claim => claim.Value, StringComparer.Ordinal)
+                .Select(claim => new UserClaimDto
+                {
+                    Type = claim.Type,
+                    Value = claim.Value,
+                    Label = claimCatalog.GetLabel(claim.Type),
+                    IsReadOnly = !claimCatalog.IsManageable(claim.Type),
+                })
+                .ToArray(),
+        };
+    }
 
     /// <summary>把 IdentityResult 错误转换为 BadRequest 响应。</summary>
     private ActionResult IdentityError(IdentityResult result)

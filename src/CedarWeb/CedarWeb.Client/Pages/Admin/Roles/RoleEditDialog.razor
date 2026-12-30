@@ -132,7 +132,7 @@ else if (model is not null)
 
 @if (confirmingClose)
 {
-    <CdConfirmDialog Title="放弃更改"
+    <CdConfirmDialog Title="放弃更改？"
                      Message="存在尚未保存的数据，确定要离开编辑页面吗？"
                      OnConfirm="ConfirmDiscardAsync"
                      OnCancel="CancelDiscard" />
