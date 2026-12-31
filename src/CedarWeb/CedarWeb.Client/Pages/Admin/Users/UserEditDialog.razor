@@ -148,15 +148,15 @@ else if (model is not null)
                         @* 用户声明先在本地编辑，保存时进行持久化 / User claims are edited locally and persisted on save. *@
                         <div class="tab-pane fade show active" role="tabpanel">
                             <div class="d-flex gap-2 mb-2">
-                                <button type="button" class="btn btn-outline-success btn-sm"
+                                <button type="button" class="btn btn-outline-primary btn-sm"
                                         @onclick="OpenAddClaim"
                                         disabled="@(availableClaimTypes.Count == 0)">
                                     <i class="bi bi-plus-circle" aria-hidden="true"></i>
-                                    添加
+                                    新建
                                 </button>
                                 <button type="button" class="btn btn-outline-light btn-sm" @onclick="RemoveSelectedClaims">
-                                    <i class="bi bi-dash-circle text-danger" aria-hidden="true"></i>
-                                    移除
+                                    <i class="bi bi-trash3 text-danger" aria-hidden="true"></i>
+                                    删除
                                 </button>
                             </div>
                             <CdDataGrid Items="ownedClaims"
